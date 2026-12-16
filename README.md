@@ -9,7 +9,7 @@ It is made for [Michi Linux](https://github.com/michilinux).
 ## What it shows
 
 - Performance: CPU (total, per thread, temperature, load average), memory (used, cache, swap), disks (free of total per mount point) and network (download and upload), each with the last 60 seconds as a graph.
-- Processes: a table with name, PID, CPU and memory, sortable and searchable, with a panel for the selected process (owner, state, what started it, children) and the End and Kill buttons.
+- Processes: a table with name, PID, CPU and memory, sortable and searchable, with an inspector for the selected process (owner, state, what started it, children) and the End and Kill buttons.
 
 Everything is read from `/proc`, `/sys` and `statvfs` while the window is open. Nothing is written to disk, and there is no configuration file.
 
