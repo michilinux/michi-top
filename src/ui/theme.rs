@@ -6,6 +6,16 @@ use iced::{Color, Font};
 pub const UI_FONT: Font = Font::with_name("Ubuntu");
 /// Hack for technical data; the cards draw their numbers with it.
 pub const DATA_FONT: Font = Font::with_name("Hack");
+/// Hack in bold, for the main figure of a card.
+pub const DATA_FONT_BOLD: Font = Font {
+    weight: iced::font::Weight::Bold,
+    ..Font::with_name("Hack")
+};
+/// Ubuntu in medium weight, for card titles.
+pub const UI_FONT_MEDIUM: Font = Font {
+    weight: iced::font::Weight::Medium,
+    ..Font::with_name("Ubuntu")
+};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Palette {
@@ -47,7 +57,6 @@ pub struct Palette {
 }
 
 /// Radius of cards and panels.
-#[allow(dead_code)] // first used in Task 4, which removes this
 pub const CARD_R: f32 = 10.0;
 /// Radius of controls, selected rows and buttons.
 pub const CONTROL_R: f32 = 6.0;
@@ -62,7 +71,6 @@ pub fn tint(c: Color, alpha: f32) -> Color {
 }
 
 /// The thin translucent border of cards and fields: white at 8 %.
-#[allow(dead_code)] // first used in Task 4, which removes this
 pub fn hairline() -> Color {
     tint(Color::WHITE, 0.08)
 }

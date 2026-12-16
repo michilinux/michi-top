@@ -53,6 +53,7 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
     frame(
         column![heading("Disks", Metric::Disk, p), body].spacing(10).into(),
         Length::Shrink,
+        Metric::Disk,
         p,
     )
 }

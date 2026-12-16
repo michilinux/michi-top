@@ -1,11 +1,12 @@
 //! The four cards of the Performance view.
 
-use iced::widget::{Space, column, container, row, text};
-use iced::{Border, Element, Length, border};
+use iced::widget::{column, container, row, text};
+use iced::{Border, Color, Element, Length, border};
 
 use crate::app::Message;
 use crate::model::Model;
-use crate::ui::theme::{DATA_FONT, Metric, Palette, UI_FONT};
+use crate::ui::icons::{Icon, icon};
+use crate::ui::theme::{CARD_R, DATA_FONT, DATA_FONT_BOLD, Metric, Palette, UI_FONT_MEDIUM, hairline, tint};
 
 mod cpu;
 mod disk;
@@ -27,11 +28,6 @@ pub fn view<'a>(model: &'a Model, p: &Palette) -> Element<'a, Message> {
     .into()
 }
 
-/// The small uppercase label of a row.
-pub fn row_label(name: &str) -> String {
-    name.to_uppercase()
-}
-
 /// The tallest figures column of a row (memory: value, total, cache, swap), with the row's padding and label.
 #[cfg(test)]
 const ROW_MIN_H: f32 = 136.0;
@@ -44,24 +40,44 @@ pub const MIN_WINDOW: (f32, f32) = (640.0, 680.0);
 /// The width of the figures on the left of a row.
 pub const FIGURES_W: f32 = 260.0;
 
-/// The label of a row with a dot in the metric's colour.
+/// The icon that stands for a metric.
+pub fn icon_of(metric: Metric) -> Icon {
+    match metric {
+        Metric::Cpu => Icon::Cpu,
+        Metric::Memory => Icon::Memory,
+        Metric::Download | Metric::Upload => Icon::Network,
+        Metric::Disk => Icon::Disk,
+    }
+}
+
+/// The title of a card: its icon in the metric's colour and its name in light grey.
 pub fn heading<'a>(label: &str, metric: Metric, p: &Palette) -> Element<'a, Message> {
-    let color = p.metric(metric);
-    let dot = container(Space::new())
-        .width(Length::Fixed(8.0))
-        .height(Length::Fixed(8.0))
-        .style(move |_| container::Style {
-            background: Some(color.into()),
-            border: border::rounded(4),
-            ..container::Style::default()
-        });
     row![
-        dot,
-        text(row_label(label)).size(11).font(UI_FONT).color(p.text_secondary)
+        icon(icon_of(metric), 16.0, p.metric(metric)),
+        text(label.to_string()).size(14).font(UI_FONT_MEDIUM).color(p.text)
     ]
-    .spacing(6)
+    .spacing(8)
     .align_y(iced::Alignment::Center)
     .into()
+}
+
+/// `a` moved `t` of the way towards `b`, channel by channel; the alpha is `a`'s.
+fn mix(a: Color, b: Color, t: f32) -> Color {
+    Color {
+        r: a.r + (b.r - a.r) * t,
+        g: a.g + (b.g - a.g) * t,
+        b: a.b + (b.b - a.b) * t,
+        a: a.a,
+    }
+}
+
+/// Background and border of a card: the surface and the hairline with a faint touch of the metric's colour.
+pub fn card_tint(metric: Metric, p: &Palette) -> (Color, Color) {
+    let hue = p.metric(metric);
+    (
+        mix(p.surface, hue, 0.03),
+        tint(mix(Color::WHITE, hue, 0.35), hairline().a + 0.04),
+    )
 }
 
 /// A row: the label and the figures on the left, the graph filling the rest.
@@ -75,36 +91,36 @@ pub fn metric_row<'a>(
     let left = column![heading(label, metric, p), figures]
         .spacing(8)
         .width(Length::Fixed(FIGURES_W));
-    frame(row![left, graph].spacing(16).into(), Length::Fill, p)
+    frame(row![left, graph].spacing(16).into(), Length::Fill, metric, p)
 }
 
-/// The surface with a 1 px border that every row sits on, of the given height.
-pub fn frame<'a>(content: Element<'a, Message>, height: Length, p: &Palette) -> Element<'a, Message> {
-    let p = *p;
+/// The rounded surface every row sits on, of the given height, tinted by its metric.
+pub fn frame<'a>(content: Element<'a, Message>, height: Length, metric: Metric, p: &Palette) -> Element<'a, Message> {
+    let (background, border_color) = card_tint(metric, p);
     container(content)
         .padding(14)
         .width(Length::Fill)
         .height(height)
         .style(move |_| container::Style {
-            background: Some(p.surface.into()),
+            background: Some(background.into()),
             border: Border {
-                color: p.border,
+                color: border_color,
                 width: 1.0,
-                radius: border::radius(0),
+                radius: border::radius(CARD_R),
             },
             ..container::Style::default()
         })
         .into()
 }
 
-/// A number worth reading at a glance, in the data font.
+/// A number worth reading at a glance, in the bold data font.
 fn big<'a>(value: String, p: &Palette) -> iced::widget::Text<'a> {
-    text(value).size(22).font(DATA_FONT).color(p.text)
+    text(value).size(26).font(DATA_FONT_BOLD).color(p.text)
 }
 
 /// Secondary data, smaller and dimmer.
 fn small<'a>(value: String, p: &Palette) -> iced::widget::Text<'a> {
-    text(value).size(12).font(DATA_FONT).color(p.text_secondary)
+    text(value).size(12).font(DATA_FONT).color(p.muted)
 }
 
 /// What a card shows while its source has no value: a dash, never a zero.
@@ -114,11 +130,42 @@ const NONE: &str = "–";
 mod tests {
     use super::*;
 
+    fn near(a: f32, b: f32, tolerance: f32) -> bool {
+        (a - b).abs() <= tolerance
+    }
+
     #[test]
-    fn label_is_uppercase_for_every_row() {
-        assert_eq!(row_label("Memory"), "MEMORY");
-        assert_eq!(row_label("CPU"), "CPU");
-        assert_eq!(row_label(""), "");
+    fn card_tint_is_faint_and_keeps_the_metric_hue() {
+        let p = Palette::dark();
+        let (bg, border) = card_tint(Metric::Memory, &p);
+        let hue = p.metric(Metric::Memory);
+        // a faint tint: each channel moves from the plain surface by less than 12 % towards the metric colour
+        for (got, base, target) in [
+            (bg.r, p.surface.r, hue.r),
+            (bg.g, p.surface.g, hue.g),
+            (bg.b, p.surface.b, hue.b),
+        ] {
+            assert!(near(got, base, 0.12 * (target - base).abs() + 1e-6));
+        }
+        assert_ne!(bg, p.surface);
+        assert_ne!(border, hairline());
+        assert!(border.a < 0.3, "the border must stay translucent");
+    }
+
+    #[test]
+    fn card_tint_differs_per_metric() {
+        let p = Palette::dark();
+        assert_ne!(card_tint(Metric::Cpu, &p), card_tint(Metric::Memory, &p));
+        assert_ne!(card_tint(Metric::Download, &p), card_tint(Metric::Disk, &p));
+    }
+
+    #[test]
+    fn each_metric_has_its_icon() {
+        assert_eq!(icon_of(Metric::Cpu), Icon::Cpu);
+        assert_eq!(icon_of(Metric::Memory), Icon::Memory);
+        assert_eq!(icon_of(Metric::Download), Icon::Network);
+        assert_eq!(icon_of(Metric::Upload), Icon::Network);
+        assert_eq!(icon_of(Metric::Disk), Icon::Disk);
     }
 
     #[test]
