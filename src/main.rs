@@ -15,7 +15,7 @@ fn main() -> iced::Result {
         .default_font(app::ui_font())
         .window(window::Settings {
             size: Size::new(960.0, 640.0),
-            min_size: Some(Size::new(640.0, 420.0)),
+            min_size: Some(Size::new(ui::cards::MIN_WINDOW.0, ui::cards::MIN_WINDOW.1)),
             position: window::Position::Centered,
             // No compositor decorations: the window draws its own title bar, which also drags it.
             decorations: false,
