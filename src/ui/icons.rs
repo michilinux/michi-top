@@ -12,7 +12,6 @@ pub enum Icon {
     Thermometer,
     Load,
     Search,
-    #[allow(dead_code)] // first used in Task 8 (the inspector header), which removes this
     Process,
     Performance,
     Processes,
