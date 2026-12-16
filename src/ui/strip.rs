@@ -1,4 +1,7 @@
-//! How the compact strip of per-thread bars lays out, from a few threads to over a hundred.
+//! How the compact strip of per-thread bars lays out, from a few threads to over a hundred, and the widget that draws it.
+
+use iced::widget::canvas::{self, Frame, Path};
+use iced::{Color, Point, Rectangle, Renderer, Size, Theme, mouse};
 
 /// The narrowest and the widest a bar gets: narrower is unreadable, wider is absurd for a single thread.
 pub const MIN_CELL: f32 = 6.0;
@@ -28,6 +31,51 @@ pub fn layout(threads: usize, width: f32) -> Layout {
         cols,
         rows: threads.div_ceil(cols),
         cell: (width / cols as f32).min(MAX_CELL),
+    }
+}
+
+/// One thin vertical bar per hardware thread, filled from the bottom by its use; the bars wrap into rows when there are
+/// more threads than fit in one.
+pub struct Strip {
+    pub threads: Vec<f32>,
+    pub bar: Color,
+    pub track: Color,
+}
+
+impl<Message> canvas::Program<Message> for Strip {
+    type State = ();
+
+    fn draw(
+        &self,
+        _: &(),
+        renderer: &Renderer,
+        _: &Theme,
+        bounds: Rectangle,
+        _: mouse::Cursor,
+    ) -> Vec<canvas::Geometry> {
+        let mut frame = Frame::new(renderer, bounds.size());
+        let l = layout(self.threads.len(), bounds.width);
+        if l.cols > 0 {
+            let gap = 1.0;
+            // the rows share the height; a strip too short for all of them draws what fits
+            let row_h = ((bounds.height - gap * (l.rows as f32 - 1.0)) / l.rows as f32).max(2.0);
+            for (i, pct) in self.threads.iter().enumerate() {
+                let (col, row) = (i % l.cols, i / l.cols);
+                let x = col as f32 * l.cell;
+                let y = row as f32 * (row_h + gap);
+                if y + row_h > bounds.height + 0.5 {
+                    break;
+                }
+                let size = Size::new((l.cell - gap).max(1.0), row_h);
+                frame.fill(&Path::rectangle(Point::new(x, y), size), self.track);
+                let fill = row_h * (pct / 100.0).clamp(0.0, 1.0);
+                frame.fill(
+                    &Path::rectangle(Point::new(x, y + row_h - fill), Size::new(size.width, fill)),
+                    self.bar,
+                );
+            }
+        }
+        vec![frame.into_geometry()]
     }
 }
 

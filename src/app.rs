@@ -3,7 +3,9 @@
 use iced::widget::{Space, column, container, mouse_area, stack, text};
 use iced::{Element, Length, Subscription, Task, Theme, window};
 
-use crate::sampler::{self, Event, Sample, Scope};
+use crate::model::Model;
+use crate::sampler::{self, Event, Scope};
+use crate::ui::cards;
 use crate::ui::theme::{self, Palette};
 use crate::ui::titlebar;
 
@@ -19,7 +21,7 @@ pub struct App {
     palette: Palette,
     /// Tells the sampler what to read; present once the sampler has said it is ready.
     sampler: Option<std::sync::mpsc::Sender<Scope>>,
-    latest: Option<Sample>,
+    model: Model,
 }
 
 #[derive(Debug, Clone)]
@@ -46,7 +48,7 @@ impl App {
             maximized: false,
             palette: Palette::dark(),
             sampler: None,
-            latest: None,
+            model: Model::new(),
         }
     }
 
@@ -82,7 +84,7 @@ impl App {
             Message::Resized => return window::oldest().and_then(window::is_maximized).map(Message::Maximized),
             Message::Maximized(maximized) => self.maximized = maximized,
             Message::Sampler(Event::Ready(scope)) => self.sampler = Some(scope),
-            Message::Sampler(Event::Sample(sample)) => self.latest = Some(sample),
+            Message::Sampler(Event::Sample(sample)) => self.model.apply(sample),
         }
         Task::none()
     }
@@ -96,11 +98,11 @@ impl App {
 
     pub fn view(&self) -> Element<'_, Message> {
         let p = self.palette;
-        let label = match self.view {
-            View::Performance => "Performance",
-            View::Processes => "Processes",
+        let content: Element<'_, Message> = match self.view {
+            View::Performance => cards::view(&self.model, &p),
+            View::Processes => text("Processes").color(p.text_secondary).into(),
         };
-        let body = container(text(label).color(p.text_secondary))
+        let body = container(content)
             .center(Length::Fill)
             .style(move |_| container::Style {
                 background: Some(p.background.into()),
@@ -150,8 +152,8 @@ mod tests {
         let mut app = App::new();
         let (tx, _rx) = std::sync::mpsc::channel();
         let _ = app.update(Message::Sampler(Event::Ready(tx)));
-        assert!(app.sampler.is_some() && app.latest.is_none());
+        assert!(app.sampler.is_some() && app.model.mem.is_none());
         let _ = app.update(Message::Sampler(Event::Sample(read_sample(Scope::Overview))));
-        assert!(app.latest.is_some());
+        assert!(app.model.mem.is_some());
     }
 }
