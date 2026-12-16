@@ -7,3 +7,7 @@ license = "MIT"
 [dependencies]
 iced = { version = "0.14", default-features = false, features = ["tiny-skia", "svg", "canvas", "wayland", "x11", "thread-pool", "smol"] }
 rustix = { version = "1.1.6", features = ["fs", "param", "process"] }
+
+# the dependencies (the software renderer above all) are far too slow unoptimised to run the window in a dev build
+[profile.dev.package."*"]
+opt-level = 3
