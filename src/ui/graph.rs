@@ -1,7 +1,8 @@
 //! The 60 s history of a value, drawn as a line with a soft fill, three guide lines and their numbers.
 
 use iced::alignment::Vertical;
-use iced::widget::canvas::{self, Frame, Path, Stroke, Text};
+use iced::widget::canvas::gradient::Linear;
+use iced::widget::canvas::{self, Frame, LineDash, Path, Stroke, Text};
 use iced::widget::text::Alignment;
 use iced::{Color, Pixels, Point, Rectangle, Renderer, Theme, mouse};
 
@@ -13,6 +14,29 @@ use crate::ui::theme::DATA_FONT;
 /// are not cut.
 const LABEL_W: f32 = 58.0;
 const MARGIN_Y: f32 = 8.0;
+
+/// How opaque the fill under a line is at the line itself; it fades to nothing at the base.
+pub const FILL_TOP_ALPHA: f32 = 0.20;
+/// Dash and gap of the guide lines, in pixels.
+const GUIDE_DASH: [f32; 2] = [3.0, 4.0];
+
+/// The vertical gradient under a line: `color` at `FILL_TOP_ALPHA` at `top`, fully transparent at `bottom`.
+pub fn fill_gradient(color: Color, top: f32, bottom: f32) -> Linear {
+    Linear::new(Point::new(0.0, top), Point::new(0.0, bottom))
+        .add_stop(
+            0.0,
+            Color {
+                a: FILL_TOP_ALPHA,
+                ..color
+            },
+        )
+        .add_stop(1.0, Color { a: 0.0, ..color })
+}
+
+/// How many points an area under the line needs: it takes at least two, so an empty or one-point series has none.
+pub fn area_points(pts: &[(f32, f32)]) -> Option<usize> {
+    (pts.len() >= 2).then_some(pts.len())
+}
 
 /// (seconds ago, value) for every entry of the history, oldest first. Ages count back from the newest entry, so the
 /// graph keeps its true time axis whatever the sampling did.
@@ -92,7 +116,13 @@ impl<Message> canvas::Program<Message> for Graph {
             let y = plot_h * (1.0 - i as f32 / 2.0);
             frame.stroke(
                 &Path::line(at(0.0, y), at(plot_w, y)),
-                Stroke::default().with_width(1.0).with_color(self.guide),
+                Stroke {
+                    line_dash: LineDash {
+                        segments: &GUIDE_DASH,
+                        offset: 0,
+                    },
+                    ..Stroke::default().with_width(1.0).with_color(self.guide)
+                },
             );
             frame.fill_text(Text {
                 content: label.clone(),
@@ -117,7 +147,7 @@ impl<Message> canvas::Program<Message> for Graph {
                     b.line_to(at(p.0, p.1));
                 }
             });
-            if line.fill {
+            if line.fill && area_points(&pts).is_some() {
                 let area = Path::new(|b| {
                     b.move_to(at(first.0, plot_h));
                     for p in &pts {
@@ -126,7 +156,7 @@ impl<Message> canvas::Program<Message> for Graph {
                     b.line_to(at(last.0, plot_h));
                     b.close();
                 });
-                frame.fill(&area, Color { a: 0.18, ..line.color });
+                frame.fill(&area, fill_gradient(line.color, MARGIN_Y, MARGIN_Y + plot_h));
             }
             frame.stroke(&stroke, Stroke::default().with_width(1.5).with_color(line.color));
         }
@@ -139,6 +169,26 @@ mod tests {
     use super::*;
     use crate::model::history::History;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn the_fill_fades_from_a_fifth_of_the_colour_to_nothing() {
+        let g = fill_gradient(Color::from_rgb8(0xA8, 0x55, 0xF7), 10.0, 110.0);
+        let (first, last) = (g.stops[0].unwrap(), g.stops[1].unwrap());
+        assert_eq!((first.offset, first.color.a), (0.0, FILL_TOP_ALPHA));
+        assert_eq!((last.offset, last.color.a), (1.0, 0.0));
+        assert_eq!((g.start.y, g.end.y), (10.0, 110.0));
+        assert_eq!(
+            (first.color.r, first.color.g, first.color.b),
+            (last.color.r, last.color.g, last.color.b)
+        );
+    }
+
+    #[test]
+    fn a_single_point_series_draws_no_area() {
+        assert_eq!(area_points(&[]), None);
+        assert_eq!(area_points(&[(1.0, 2.0)]), None);
+        assert_eq!(area_points(&[(1.0, 2.0), (3.0, 4.0)]), Some(2));
+    }
 
     #[test]
     fn graph_points_are_inside_the_box() {

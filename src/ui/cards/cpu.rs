@@ -47,7 +47,7 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
         max: 100.0,
         labels: ["0%".into(), "50%".into(), "100%".into()],
         text: p.text_secondary,
-        guide: p.elevated,
+        guide: crate::ui::theme::tint(p.text, 0.12),
     })
     .width(Length::Fill)
     .height(Length::Fill);

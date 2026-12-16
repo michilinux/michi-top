@@ -41,7 +41,7 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
         max: mem.total_kib as f32,
         labels,
         text: p.text_secondary,
-        guide: p.elevated,
+        guide: crate::ui::theme::tint(p.text, 0.12),
     })
     .width(Length::Fill)
     .height(Length::Fill);
