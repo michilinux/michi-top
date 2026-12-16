@@ -7,7 +7,7 @@ use crate::source::disk::DiskRaw;
 use crate::ui::cards::{NONE, frame, heading, small};
 use crate::ui::format::bytes;
 use crate::ui::pill;
-use crate::ui::theme::{DATA_FONT, Metric, Palette, UI_FONT};
+use crate::ui::theme::{Metric, Palette, UI_FONT, UI_FONT_BOLD};
 
 /// Split a list into two columns, the first one longer by one when the count is odd, keeping the order.
 pub fn split_columns<T: Clone>(items: &[T]) -> (Vec<T>, Vec<T>) {
@@ -17,7 +17,7 @@ pub fn split_columns<T: Clone>(items: &[T]) -> (Vec<T>, Vec<T>) {
 
 fn entry<'a>(d: &DiskRaw, p: &Palette) -> Element<'a, Message> {
     let free = row![
-        text(bytes(d.free)).size(12).font(DATA_FONT).color(p.text),
+        text(bytes(d.free)).size(13).font(UI_FONT_BOLD).color(p.text),
         small(format!("free of {}", bytes(d.total)), p),
     ]
     .spacing(6);

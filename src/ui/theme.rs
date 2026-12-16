@@ -6,10 +6,10 @@ use iced::{Color, Font};
 pub const UI_FONT: Font = Font::with_name("Ubuntu");
 /// Hack for technical data; the cards draw their numbers with it.
 pub const DATA_FONT: Font = Font::with_name("Hack");
-/// Hack in bold, for the main figure of a card.
-pub const DATA_FONT_BOLD: Font = Font {
+/// Ubuntu in bold, for the main figure of a card.
+pub const UI_FONT_BOLD: Font = Font {
     weight: iced::font::Weight::Bold,
-    ..Font::with_name("Hack")
+    ..Font::with_name("Ubuntu")
 };
 /// Ubuntu in medium weight, for card titles.
 pub const UI_FONT_MEDIUM: Font = Font {

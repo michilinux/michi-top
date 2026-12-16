@@ -6,7 +6,7 @@ use iced::{Border, Color, Element, Length, border};
 use crate::app::Message;
 use crate::model::Model;
 use crate::ui::icons::{Icon, icon};
-use crate::ui::theme::{CARD_R, DATA_FONT, DATA_FONT_BOLD, Metric, Palette, UI_FONT_MEDIUM, hairline, tint};
+use crate::ui::theme::{CARD_R, Metric, Palette, UI_FONT, UI_FONT_BOLD, UI_FONT_MEDIUM, hairline, tint};
 
 mod cpu;
 mod disk;
@@ -115,12 +115,12 @@ pub fn frame<'a>(content: Element<'a, Message>, height: Length, metric: Metric, 
 
 /// A number worth reading at a glance, in the bold data font.
 fn big<'a>(value: String, p: &Palette) -> iced::widget::Text<'a> {
-    text(value).size(26).font(DATA_FONT_BOLD).color(p.text)
+    text(value).size(30).font(UI_FONT_BOLD).color(p.text)
 }
 
 /// Secondary data, smaller and dimmer.
 fn small<'a>(value: String, p: &Palette) -> iced::widget::Text<'a> {
-    text(value).size(12).font(DATA_FONT).color(p.muted)
+    text(value).size(13).font(UI_FONT).color(p.muted)
 }
 
 /// What a card shows while its source has no value: a dash, never a zero.

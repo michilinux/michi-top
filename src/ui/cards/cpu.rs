@@ -7,7 +7,7 @@ use crate::ui::cards::{NONE, big, metric_row, small};
 use crate::ui::graph::{self, Graph, Line};
 use crate::ui::icons::{Icon, icon};
 use crate::ui::strip::Strip;
-use crate::ui::theme::{DATA_FONT, Metric, Palette};
+use crate::ui::theme::{Metric, Palette, UI_FONT};
 
 /// The accent lightened towards white, for the big CPU figure.
 fn light_accent(p: &Palette) -> Color {
@@ -34,7 +34,7 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
     if let Some(t) = m.temp {
         facts = facts
             .push(icon(Icon::Thermometer, 16.0, p.muted))
-            .push(text(format!("{t:.0}°C")).size(13).font(DATA_FONT).color(p.text));
+            .push(text(format!("{t:.0}°C")).size(14).font(UI_FONT).color(p.text));
     }
     if let Some([a, b, c]) = m.load {
         facts = facts
@@ -44,7 +44,7 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
             .push(
                 text(format!("{a:.2}  {b:.2}  {c:.2}"))
                     .size(13)
-                    .font(DATA_FONT)
+                    .font(UI_FONT)
                     .color(p.text),
             );
     }

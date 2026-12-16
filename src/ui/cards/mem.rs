@@ -19,6 +19,14 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
             p,
         );
     };
+    let mut amounts = row![small(format!("Cache {}", kib(mem.cached_kib)), p)].spacing(10);
+    // a machine without swap has no swap part, not "0 B / 0 B"
+    if mem.swap_total_kib > 0 {
+        amounts = amounts.push(small("·".into(), p)).push(small(
+            format!("Swap {} / {}", kib(mem.swap_used_kib), kib(mem.swap_total_kib)),
+            p,
+        ));
+    }
     let mut figures = column![
         row![
             big(kib(mem.used_kib), p),
@@ -26,16 +34,9 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
         ]
         .spacing(8)
         .align_y(iced::Alignment::End),
-        small(format!("Cache {}", kib(mem.cached_kib)), p),
+        amounts,
     ]
-    .spacing(4);
-    // a machine without swap has no swap line, not "0 B / 0 B"
-    if mem.swap_total_kib > 0 {
-        figures = figures.push(small(
-            format!("Swap {} / {}", kib(mem.swap_used_kib), kib(mem.swap_total_kib)),
-            p,
-        ));
-    }
+    .spacing(6);
     // the pill and the share of memory in use; the amounts above stay
     let share = pill::fraction(mem.used_kib, mem.total_kib);
     let usage = row![

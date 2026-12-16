@@ -8,7 +8,7 @@ use iced::{Color, Pixels, Point, Rectangle, Renderer, Theme, mouse};
 
 use crate::model::WINDOW;
 use crate::model::history::History;
-use crate::ui::theme::DATA_FONT;
+use crate::ui::theme::UI_FONT;
 
 /// Room on the left for the numbers of the guide lines, and the margin above and below so the top and bottom numbers
 /// are not cut.
@@ -129,7 +129,7 @@ impl<Message> canvas::Program<Message> for Graph {
                 position: at(-8.0, y),
                 color: self.text,
                 size: Pixels(11.0),
-                font: DATA_FONT,
+                font: UI_FONT,
                 align_x: Alignment::Right,
                 align_y: Vertical::Center,
                 ..Text::default()
