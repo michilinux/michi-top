@@ -50,7 +50,13 @@ pub enum Msg {
     Query(String),
     SortBy(Col),
     Select((u32, u64)),
-    Scrolled { offset: f32, height: f32 },
+    /// Close the panel: nothing is selected any more.
+    #[allow(dead_code)] // the panel header sends it in Task 7, which removes this
+    Close,
+    Scrolled {
+        offset: f32,
+        height: f32,
+    },
 }
 
 impl State {
@@ -67,6 +73,10 @@ impl State {
                 self.descending = col != Col::Name;
             }
             Msg::Select(key) => self.selected = Some(key),
+            Msg::Close => {
+                self.selected = None;
+                self.owner = None;
+            }
             Msg::Scrolled { offset, height } => {
                 self.offset = offset;
                 self.viewport = height;
@@ -79,6 +89,11 @@ impl State {
         let mut rows: Vec<ProcView> = filter(procs, &self.query).into_iter().cloned().collect();
         sort(&mut rows, self.col, self.descending);
         self.shown = rows;
+        // a process that is no longer listed has ended, and its panel closes; an empty listing says nothing about it
+        // (a sample taken before the sampler switched scope lists no processes at all)
+        if !procs.is_empty() && self.selected.is_some_and(|key| find(procs, key).is_none()) {
+            self.selected = None;
+        }
         let uid = self.selected.and_then(|key| find(procs, key)).map(|r| r.uid);
         if uid != self.owner.as_ref().map(|(u, _)| *u) {
             self.owner = uid.map(|u| (u, crate::source::users::owner(u)));
@@ -86,13 +101,22 @@ impl State {
     }
 }
 
-/// The whole view: a search field above the table.
+/// Whether the panel is drawn: only for a selected process that is still listed.
+pub fn panel_open(state: &State, all: &[ProcView]) -> bool {
+    state.selected.is_some_and(|key| find(all, key).is_some())
+}
+
+/// The whole view: a search field above the table, and the panel beside it while a process is selected.
 pub fn view<'a>(state: &'a State, all: &'a [ProcView], p: &Palette) -> Element<'a, Message> {
     let search = text_input("Search by name or PID", &state.query)
         .on_input(|q| Message::Processes(Msg::Query(q)))
         .padding(8);
     let body = column![search, table::view(state, p)].spacing(8).width(Length::Fill);
-    row![body, panel::view(state, all, p)].spacing(12).padding(12).into()
+    let mut page = row![body].spacing(12).padding(12);
+    if panel_open(state, all) {
+        page = page.push(panel::view(state, all, p));
+    }
+    page.into()
 }
 
 /// The columns the table can sort by.
@@ -233,6 +257,53 @@ mod tests {
         assert!(children(&rows, (6, 1)).is_empty());
         // a parent of the same pid but another start time is another process: it has no children here
         assert!(children(&rows, (1, 99)).is_empty());
+    }
+
+    #[test]
+    fn close_clears_the_selection_and_its_owner() {
+        let mut s = State::default();
+        let rows = vec![row(1, 1, "a", 1.0, 0)];
+        s.update(Msg::Select((1, 1)));
+        s.refresh(&rows);
+        assert!(s.owner.is_some());
+        s.update(Msg::Close);
+        assert_eq!((s.selected, s.owner.is_none()), (None, true));
+    }
+
+    #[test]
+    fn the_panel_is_closed_without_a_selection() {
+        let s = State::default();
+        assert!(!panel_open(&s, &[row(1, 1, "a", 0.0, 0)]));
+    }
+
+    #[test]
+    fn the_panel_closes_when_the_selected_process_ends() {
+        let mut s = State::default();
+        s.update(Msg::Select((1, 1)));
+        s.refresh(&[row(1, 1, "a", 0.0, 0), row(2, 1, "b", 0.0, 0)]);
+        assert!(panel_open(&s, &[row(1, 1, "a", 0.0, 0)]));
+        let later = [row(2, 1, "b", 0.0, 0)];
+        s.refresh(&later);
+        assert_eq!(s.selected, None);
+        assert!(!panel_open(&s, &later));
+    }
+
+    #[test]
+    fn the_panel_stays_open_for_a_listed_process() {
+        let mut s = State::default();
+        let rows = [row(1, 1, "a", 0.0, 0)];
+        s.update(Msg::Select((1, 1)));
+        s.refresh(&rows);
+        assert!(panel_open(&s, &rows));
+    }
+
+    #[test]
+    fn an_empty_listing_does_not_clear_the_selection() {
+        // a sample taken before the sampler switched scope lists nothing; that is not "the process ended"
+        let mut s = State::default();
+        s.update(Msg::Select((1, 1)));
+        s.refresh(&[]);
+        assert_eq!(s.selected, Some((1, 1)));
     }
 
     #[test]
