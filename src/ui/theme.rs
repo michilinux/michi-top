@@ -31,7 +31,6 @@ pub struct Palette {
 }
 
 /// What a graph or bar measures; each has its own colour so two of them are never mistaken for each other.
-#[allow(dead_code)] // used by the performance rows in Task 5, which removes this
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Metric {
     Cpu,
@@ -42,7 +41,6 @@ pub enum Metric {
 }
 
 impl Palette {
-    #[allow(dead_code)] // as above
     pub fn metric(&self, m: Metric) -> Color {
         match m {
             Metric::Cpu | Metric::Download | Metric::Disk => self.turquoise,

@@ -32,18 +32,20 @@ pub fn row_label(name: &str) -> String {
     name.to_uppercase()
 }
 
+/// The tallest figures column of a row (memory: value, total, cache, swap), with the row's padding and label.
+#[cfg(test)]
+const ROW_MIN_H: f32 = 136.0;
+/// The disks row with up to six mount points in two columns.
+#[cfg(test)]
+const DISKS_MAX_H: f32 = 160.0;
+/// The smallest window: wide enough for the process table beside its panel, tall enough for the four rows.
+pub const MIN_WINDOW: (f32, f32) = (640.0, 680.0);
+
 /// The width of the figures on the left of a row.
 pub const FIGURES_W: f32 = 260.0;
 
-/// A row: a label with a dot in the metric's colour and the figures on the left, the graph filling the rest.
-#[allow(dead_code)] // the rows adopt it in the next task, which removes this
-pub fn metric_row<'a>(
-    label: &str,
-    metric: Metric,
-    figures: Element<'a, Message>,
-    graph: Element<'a, Message>,
-    p: &Palette,
-) -> Element<'a, Message> {
+/// The label of a row with a dot in the metric's colour.
+pub fn heading<'a>(label: &str, metric: Metric, p: &Palette) -> Element<'a, Message> {
     let color = p.metric(metric);
     let dot = container(Space::new())
         .width(Length::Fixed(8.0))
@@ -53,25 +55,27 @@ pub fn metric_row<'a>(
             border: border::rounded(4),
             ..container::Style::default()
         });
-    let heading = row![
+    row![
         dot,
         text(row_label(label)).size(11).font(UI_FONT).color(p.text_secondary)
     ]
     .spacing(6)
-    .align_y(iced::Alignment::Center);
-    let left = column![heading, figures].spacing(8).width(Length::Fixed(FIGURES_W));
-    frame(row![left, graph].spacing(16).into(), Length::Fill, p)
+    .align_y(iced::Alignment::Center)
+    .into()
 }
 
-/// The frame every card shares: a title, then its content, on the surface colour with a 1px border.
-fn card<'a>(title: &'a str, content: Element<'a, Message>, p: &Palette) -> Element<'a, Message> {
-    frame(
-        column![text(title).size(12).color(p.text_secondary), content]
-            .spacing(8)
-            .into(),
-        Length::Fill,
-        p,
-    )
+/// A row: the label and the figures on the left, the graph filling the rest.
+pub fn metric_row<'a>(
+    label: &str,
+    metric: Metric,
+    figures: Element<'a, Message>,
+    graph: Element<'a, Message>,
+    p: &Palette,
+) -> Element<'a, Message> {
+    let left = column![heading(label, metric, p), figures]
+        .spacing(8)
+        .width(Length::Fixed(FIGURES_W));
+    frame(row![left, graph].spacing(16).into(), Length::Fill, p)
 }
 
 /// The surface with a 1 px border that every row sits on, of the given height.
@@ -95,7 +99,7 @@ pub fn frame<'a>(content: Element<'a, Message>, height: Length, p: &Palette) -> 
 
 /// A number worth reading at a glance, in the data font.
 fn big<'a>(value: String, p: &Palette) -> iced::widget::Text<'a> {
-    text(value).size(26).font(DATA_FONT).color(p.text)
+    text(value).size(22).font(DATA_FONT).color(p.text)
 }
 
 /// Secondary data, smaller and dimmer.
@@ -115,5 +119,16 @@ mod tests {
         assert_eq!(row_label("Memory"), "MEMORY");
         assert_eq!(row_label("CPU"), "CPU");
         assert_eq!(row_label(""), "");
+    }
+
+    #[test]
+    fn the_minimum_window_holds_every_row_without_clipping() {
+        // title bar, the padding around the rows, the gaps between them, three rows and the disks row
+        let needed = 37.0 + 2.0 * 12.0 + 3.0 * 12.0 + 3.0 * ROW_MIN_H + DISKS_MAX_H;
+        assert!(
+            MIN_WINDOW.1 >= needed,
+            "the minimum height {} is below the {needed} the rows need",
+            MIN_WINDOW.1
+        );
     }
 }

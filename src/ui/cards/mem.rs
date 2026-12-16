@@ -3,37 +3,47 @@ use iced::{Element, Length};
 
 use crate::app::Message;
 use crate::model::Model;
-use crate::ui::cards::{NONE, big, card, small};
+use crate::ui::cards::{NONE, big, metric_row, small};
 use crate::ui::format::kib;
 use crate::ui::graph::{self, Graph, Line, guides};
-use crate::ui::theme::Palette;
+use crate::ui::theme::{Metric, Palette};
 
 pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
     let Some(mem) = m.mem else {
-        return card("Memory", big(NONE.into(), p).into(), p);
+        return metric_row(
+            "Memory",
+            Metric::Memory,
+            big(NONE.into(), p).into(),
+            iced::widget::Space::new().into(),
+            p,
+        );
     };
-    let [bottom, middle, top] = guides(mem.total_kib as f32).map(|v| kib(v as u64));
+    let mut figures = column![
+        big(kib(mem.used_kib), p),
+        small(format!("of {}", kib(mem.total_kib)), p),
+        small(format!("Cache {}", kib(mem.cached_kib)), p),
+    ]
+    .spacing(4);
+    // a machine without swap has no swap line, not "0 B / 0 B"
+    if mem.swap_total_kib > 0 {
+        figures = figures.push(small(
+            format!("Swap {} / {}", kib(mem.swap_used_kib), kib(mem.swap_total_kib)),
+            p,
+        ));
+    }
+    let labels = guides(mem.total_kib as f32).map(|v| kib(v as u64));
     let graph = canvas(Graph {
         lines: vec![Line {
             series: graph::series(&m.mem_used, |v| *v),
-            color: p.turquoise,
+            color: p.metric(Metric::Memory),
             fill: true,
         }],
         max: mem.total_kib as f32,
-        labels: [bottom, middle, top],
+        labels,
         text: p.text_secondary,
         guide: p.elevated,
     })
     .width(Length::Fill)
     .height(Length::Fill);
-    let mut body = column![big(format!("{} / {}", kib(mem.used_kib), kib(mem.total_kib)), p), graph].spacing(8);
-    body = body.push(small(format!("Cache {}", kib(mem.cached_kib)), p));
-    // a machine without swap has no swap line, not "0 B / 0 B"
-    if mem.swap_total_kib > 0 {
-        body = body.push(small(
-            format!("Swap {} / {}", kib(mem.swap_used_kib), kib(mem.swap_total_kib)),
-            p,
-        ));
-    }
-    card("Memory", body.into(), p)
+    metric_row("Memory", Metric::Memory, figures.into(), graph.into(), p)
 }
