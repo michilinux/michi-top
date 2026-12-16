@@ -84,7 +84,10 @@ impl App {
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
-            Message::Show(view) => self.view = view,
+            Message::Show(view) => {
+                self.view = view;
+                self.request_scope();
+            }
             Message::WindowMinimize => return window::oldest().and_then(|id| window::minimize(id, true)),
             Message::WindowMaximize => return window::oldest().and_then(window::toggle_maximize),
             Message::WindowClose => return window::oldest().and_then(window::close),
@@ -94,7 +97,10 @@ impl App {
             }
             Message::Resized => return window::oldest().and_then(window::is_maximized).map(Message::Maximized),
             Message::Maximized(maximized) => self.maximized = maximized,
-            Message::Sampler(Event::Ready(scope)) => self.sampler = Some(scope),
+            Message::Sampler(Event::Ready(scope)) => {
+                self.sampler = Some(scope);
+                self.request_scope();
+            }
             Message::Sampler(Event::Sample(sample)) => {
                 self.model.apply(sample);
                 self.procs.refresh(&self.model.procs);
@@ -140,6 +146,18 @@ impl App {
             window::resize_events().map(|_| Message::Resized),
             sampler::subscription().map(Message::Sampler),
         ])
+    }
+
+    /// Tell the sampler what the open view needs: processes are read only while their view is open, since walking
+    /// `/proc/<pid>/` costs far more than the other sources. A sampler that is not ready or has stopped is ignored.
+    fn request_scope(&self) {
+        let scope = match self.view {
+            View::Performance => Scope::Overview,
+            View::Processes => Scope::WithProcesses,
+        };
+        if let Some(sampler) = &self.sampler {
+            let _ = sampler.send(scope);
+        }
     }
 
     pub fn view(&self) -> Element<'_, Message> {
@@ -213,6 +231,36 @@ mod tests {
         let mut app = App::new();
         let _ = app.update(Message::Act(Signal::Kill));
         assert!(app.error.is_none());
+    }
+
+    #[test]
+    fn opening_processes_requests_the_with_processes_scope_and_leaving_requests_overview() {
+        let mut app = App::new();
+        let (tx, rx) = std::sync::mpsc::channel();
+        app.sampler = Some(tx);
+        let _ = app.update(Message::Show(View::Processes));
+        assert_eq!(rx.try_recv(), Ok(Scope::WithProcesses));
+        let _ = app.update(Message::Show(View::Performance));
+        assert_eq!(rx.try_recv(), Ok(Scope::Overview));
+    }
+
+    #[test]
+    fn switching_before_the_sampler_is_ready_still_gets_the_right_scope_once_it_is() {
+        let mut app = App::new();
+        let _ = app.update(Message::Show(View::Processes));
+        let (tx, rx) = std::sync::mpsc::channel();
+        let _ = app.update(Message::Sampler(Event::Ready(tx)));
+        assert_eq!(rx.try_recv(), Ok(Scope::WithProcesses));
+    }
+
+    #[test]
+    fn a_stopped_sampler_does_not_break_switching() {
+        let mut app = App::new();
+        let (tx, rx) = std::sync::mpsc::channel();
+        drop(rx);
+        app.sampler = Some(tx);
+        let _ = app.update(Message::Show(View::Processes));
+        assert_eq!(app.view, View::Processes);
     }
 
     #[test]
