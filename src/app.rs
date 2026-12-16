@@ -3,10 +3,11 @@
 use iced::widget::{Space, column, container, mouse_area, stack};
 use iced::{Element, Length, Subscription, Task, Theme, window};
 
+use crate::actions::{self, Signal};
 use crate::model::Model;
 use crate::sampler::{self, Event, Scope};
 use crate::ui::cards;
-use crate::ui::processes::{self, State as ProcState};
+use crate::ui::processes::{self, State as ProcState, dialog};
 use crate::ui::theme::{self, Palette};
 use crate::ui::titlebar;
 
@@ -24,6 +25,8 @@ pub struct App {
     sampler: Option<std::sync::mpsc::Sender<Scope>>,
     model: Model,
     procs: ProcState,
+    /// The text of the error dialog while one is open.
+    error: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -38,6 +41,9 @@ pub enum Message {
     Maximized(bool),
     Sampler(Event),
     Processes(processes::Msg),
+    /// End or Kill the selected process.
+    Act(Signal),
+    DismissError,
 }
 
 pub fn ui_font() -> iced::Font {
@@ -53,6 +59,7 @@ impl App {
             sampler: None,
             model: Model::new(),
             procs: ProcState::default(),
+            error: None,
         }
     }
 
@@ -92,6 +99,21 @@ impl App {
                 self.model.apply(sample);
                 self.procs.refresh(&self.model.procs);
             }
+            Message::Act(signal) => {
+                if let Some(key) = self.procs.selected {
+                    let owner = self
+                        .procs
+                        .owner
+                        .as_ref()
+                        .map(|(_, name)| name.as_str())
+                        .unwrap_or_default();
+                    // a signal that went out shows nothing: the row disappears or the state changes. Only a refusal speaks.
+                    if let Err(e) = actions::send(signal, key, owner) {
+                        self.error = Some(actions::message(&e));
+                    }
+                }
+            }
+            Message::DismissError => self.error = None,
             Message::Processes(msg) => {
                 self.procs.update(msg);
                 self.procs.refresh(&self.model.procs);
@@ -101,7 +123,20 @@ impl App {
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
+        // Esc closes the error dialog; only listened to while one is open
+        let esc = if self.error.is_some() {
+            iced::keyboard::listen().filter_map(|e| match e {
+                iced::keyboard::Event::KeyPressed {
+                    key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
+                    ..
+                } => Some(Message::DismissError),
+                _ => None,
+            })
+        } else {
+            Subscription::none()
+        };
         Subscription::batch([
+            esc,
             window::resize_events().map(|_| Message::Resized),
             sampler::subscription().map(Message::Sampler),
         ])
@@ -120,7 +155,11 @@ impl App {
                 ..container::Style::default()
             });
         let content = column![titlebar::view(self.view, self.maximized, &p), body];
-        stack![content, resize_handles()].into()
+        let mut layers = stack![content, resize_handles()];
+        if let Some(message) = &self.error {
+            layers = layers.push(dialog::view(message, &p));
+        }
+        layers.into()
     }
 }
 
@@ -156,6 +195,24 @@ mod tests {
         assert_eq!(app.view, View::Performance);
         let _ = app.update(Message::Show(View::Processes));
         assert_eq!(app.view, View::Processes);
+    }
+
+    #[test]
+    fn ending_a_process_that_is_gone_opens_the_error_dialog_and_dismissing_closes_it() {
+        let mut app = App::new();
+        // a pid no process can have: the action must refuse, and say why
+        app.procs.selected = Some((u32::MAX, 1));
+        let _ = app.update(Message::Act(Signal::Term));
+        assert_eq!(app.error.as_deref(), Some("The process already ended"));
+        let _ = app.update(Message::DismissError);
+        assert!(app.error.is_none());
+    }
+
+    #[test]
+    fn acting_with_nothing_selected_does_nothing() {
+        let mut app = App::new();
+        let _ = app.update(Message::Act(Signal::Kill));
+        assert!(app.error.is_none());
     }
 
     #[test]

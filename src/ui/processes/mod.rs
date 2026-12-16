@@ -4,6 +4,7 @@ use std::cmp::Ordering;
 
 pub use crate::model::ProcView;
 
+pub mod dialog;
 pub mod panel;
 pub mod table;
 
