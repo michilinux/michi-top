@@ -4,6 +4,88 @@ use std::cmp::Ordering;
 
 pub use crate::model::ProcView;
 
+pub mod table;
+
+use iced::widget::{column, row, text_input};
+use iced::{Element, Length};
+
+use crate::app::Message;
+use crate::ui::theme::Palette;
+
+/// Everything the view remembers between refreshes: what the user asked for, and the rows that follow from it.
+pub struct State {
+    pub query: String,
+    pub col: Col,
+    pub descending: bool,
+    /// The selected process by key, not by row, so it stays on the same process however the rows move.
+    pub selected: Option<(u32, u64)>,
+    /// How far the table is scrolled and how tall it is, to build only the rows in view.
+    pub offset: f32,
+    pub viewport: f32,
+    /// The rows after sorting and searching.
+    pub shown: Vec<ProcView>,
+}
+
+impl Default for State {
+    fn default() -> State {
+        State {
+            query: String::new(),
+            col: Col::Cpu,
+            descending: true,
+            selected: None,
+            offset: 0.0,
+            viewport: 0.0,
+            shown: Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub enum Msg {
+    Query(String),
+    SortBy(Col),
+    Select((u32, u64)),
+    Scrolled { offset: f32, height: f32 },
+}
+
+impl State {
+    pub fn update(&mut self, msg: Msg) {
+        match msg {
+            Msg::Query(q) => {
+                self.query = q;
+                self.offset = 0.0;
+            }
+            // the same column flips the direction; a new one starts with the biggest first, except names (A to Z)
+            Msg::SortBy(col) if col == self.col => self.descending = !self.descending,
+            Msg::SortBy(col) => {
+                self.col = col;
+                self.descending = col != Col::Name;
+            }
+            Msg::Select(key) => self.selected = Some(key),
+            Msg::Scrolled { offset, height } => {
+                self.offset = offset;
+                self.viewport = height;
+            }
+        }
+    }
+
+    /// Rebuild the rows to show from the latest processes.
+    pub fn refresh(&mut self, procs: &[ProcView]) {
+        let mut rows: Vec<ProcView> = filter(procs, &self.query).into_iter().cloned().collect();
+        sort(&mut rows, self.col, self.descending);
+        self.shown = rows;
+    }
+}
+
+/// The whole view: a search field above the table.
+pub fn view<'a>(state: &'a State, _all: &'a [ProcView], p: &Palette) -> Element<'a, Message> {
+    let search = text_input("Search by name or PID", &state.query)
+        .on_input(|q| Message::Processes(Msg::Query(q)))
+        .padding(8);
+    let body = column![search, table::view(state, p)].spacing(8);
+    row![body.width(Length::Fill)].padding(12).into()
+}
+
 /// The columns the table can sort by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Col {
@@ -147,6 +229,49 @@ mod tests {
             find(&[a.clone(), b.clone()], b.key).map(|r| r.name.as_str()),
             Some("new")
         );
+    }
+
+    #[test]
+    fn the_selection_stays_on_the_same_process_across_refreshes_and_sorting() {
+        let mut s = State::default();
+        let rows = vec![row(1, 1, "a", 1.0, 0), row(2, 1, "b", 9.0, 0)];
+        s.refresh(&rows);
+        s.update(Msg::Select((1, 1)));
+        // the rows reorder and a new one appears: the selection is still pid 1
+        let later = vec![row(3, 1, "c", 99.0, 0), row(2, 1, "b", 9.0, 0), row(1, 1, "a", 0.5, 0)];
+        s.refresh(&later);
+        assert_eq!(s.shown.iter().map(|r| r.pid).collect::<Vec<_>>(), [3, 2, 1]);
+        assert_eq!(s.selected, Some((1, 1)));
+        s.update(Msg::SortBy(Col::Name));
+        s.refresh(&later);
+        assert_eq!(s.shown[0].pid, 1);
+        assert_eq!(s.selected, Some((1, 1)));
+    }
+
+    #[test]
+    fn choosing_the_same_column_flips_the_direction_and_a_new_one_starts_descending_for_numbers() {
+        let mut s = State::default();
+        assert_eq!((s.col, s.descending), (Col::Cpu, true));
+        s.update(Msg::SortBy(Col::Cpu));
+        assert!(!s.descending);
+        s.update(Msg::SortBy(Col::Name));
+        assert_eq!((s.col, s.descending), (Col::Name, false));
+        s.update(Msg::SortBy(Col::Memory));
+        assert_eq!((s.col, s.descending), (Col::Memory, true));
+    }
+
+    #[test]
+    fn searching_narrows_what_is_shown_and_scrolls_back_to_the_top() {
+        let mut s = State::default();
+        let rows = vec![row(1, 1, "alpha", 1.0, 0), row(2, 1, "beta", 9.0, 0)];
+        s.update(Msg::Scrolled {
+            offset: 500.0,
+            height: 200.0,
+        });
+        s.update(Msg::Query("alp".into()));
+        s.refresh(&rows);
+        assert_eq!(s.shown.len(), 1);
+        assert_eq!(s.offset, 0.0);
     }
 
     #[test]
