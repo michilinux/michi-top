@@ -1,4 +1,4 @@
-use iced::widget::{canvas, column};
+use iced::widget::{canvas, column, row};
 use iced::{Element, Length};
 
 use crate::app::Message;
@@ -6,6 +6,7 @@ use crate::model::Model;
 use crate::ui::cards::{NONE, big, metric_row, small};
 use crate::ui::format::kib;
 use crate::ui::graph::{self, Graph, Line, guides};
+use crate::ui::pill;
 use crate::ui::theme::{Metric, Palette};
 
 pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
@@ -19,8 +20,12 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
         );
     };
     let mut figures = column![
-        big(kib(mem.used_kib), p),
-        small(format!("of {}", kib(mem.total_kib)), p),
+        row![
+            big(kib(mem.used_kib), p),
+            small(format!("of {}", kib(mem.total_kib)), p)
+        ]
+        .spacing(8)
+        .align_y(iced::Alignment::End),
         small(format!("Cache {}", kib(mem.cached_kib)), p),
     ]
     .spacing(4);
@@ -31,6 +36,18 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
             p,
         ));
     }
+    // the pill and the share of memory in use; the amounts above stay
+    let share = pill::fraction(mem.used_kib, mem.total_kib);
+    let usage = row![
+        pill::bar(share, p.metric(Metric::Memory), p.bar_rest),
+        small(
+            pill::percent(mem.used_kib, mem.total_kib).unwrap_or_else(|| NONE.into()),
+            p
+        ),
+    ]
+    .spacing(8)
+    .align_y(iced::Alignment::Center);
+    figures = figures.push(usage);
     let labels = guides(mem.total_kib as f32).map(|v| kib(v as u64));
     let graph = canvas(Graph {
         lines: vec![Line {

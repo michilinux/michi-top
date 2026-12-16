@@ -1,12 +1,13 @@
-use iced::widget::{Space, column, progress_bar, row, text};
-use iced::{Element, Length, border};
+use iced::widget::{Space, column, row, text};
+use iced::{Element, Length};
 
 use crate::app::Message;
 use crate::model::Model;
 use crate::source::disk::DiskRaw;
 use crate::ui::cards::{NONE, frame, heading, small};
 use crate::ui::format::bytes;
-use crate::ui::theme::{Metric, Palette, UI_FONT};
+use crate::ui::pill;
+use crate::ui::theme::{DATA_FONT, Metric, Palette, UI_FONT};
 
 /// Split a list into two columns, the first one longer by one when the count is odd, keeping the order.
 pub fn split_columns<T: Clone>(items: &[T]) -> (Vec<T>, Vec<T>) {
@@ -15,22 +16,26 @@ pub fn split_columns<T: Clone>(items: &[T]) -> (Vec<T>, Vec<T>) {
 }
 
 fn entry<'a>(d: &DiskRaw, p: &Palette) -> Element<'a, Message> {
-    let pal = *p;
-    let used = d.total.saturating_sub(d.free);
+    let free = row![
+        text(bytes(d.free)).size(12).font(DATA_FONT).color(p.text),
+        small(format!("free of {}", bytes(d.total)), p),
+    ]
+    .spacing(6);
+    let used = pill::fraction(d.total.saturating_sub(d.free), d.total);
+    let usage = row![
+        pill::bar(used, p.metric(Metric::Disk), p.bar_rest),
+        small(pill::used_percent(d.total, d.free).unwrap_or_else(|| NONE.into()), p),
+    ]
+    .spacing(8)
+    .align_y(iced::Alignment::Center);
     column![
         row![
             text(d.path.clone()).size(13).font(UI_FONT).color(p.text),
             Space::new().width(Length::Fill),
-            small(format!("{} free of {}", bytes(d.free), bytes(d.total)), p),
+            free,
         ]
         .spacing(8),
-        progress_bar(0.0..=d.total.max(1) as f32, used as f32)
-            .girth(6)
-            .style(move |_| progress_bar::Style {
-                background: pal.elevated.into(),
-                bar: pal.metric(Metric::Disk).into(),
-                border: border::rounded(0),
-            }),
+        usage,
     ]
     .spacing(4)
     .width(Length::Fill)
