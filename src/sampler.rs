@@ -3,11 +3,12 @@
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
-use crate::source::cpu::CpuRaw;
-use crate::source::disk::DiskRaw;
-use crate::source::mem::MemRaw;
-use crate::source::net::NetRaw;
-use crate::source::proc::ProcRaw;
+use crate::source::cpu::{self, CpuRaw};
+use crate::source::disk::{self, DiskRaw};
+use crate::source::mem::{self, MemRaw};
+use crate::source::net::{self, NetRaw};
+use crate::source::proc::{self, ProcRaw};
+use crate::source::thermal;
 
 /// What the app wants read. Walking `/proc/<pid>/` costs far more than the other sources, so processes are read only
 /// while their view is open.
@@ -28,6 +29,26 @@ pub struct Sample {
     pub disks: Vec<DiskRaw>,
     pub net: Option<NetRaw>,
     pub procs: Option<Vec<ProcRaw>>,
+}
+
+/// Read every source now; processes only in the scope that asks for them. The timestamp is taken before the reads, and
+/// the sources are read within milliseconds of each other, so it stands for all of them.
+pub fn read_sample(scope: Scope) -> Sample {
+    let at = Instant::now();
+    let (cpu, load) = match cpu::read() {
+        Some((cpu, load)) => (Some(cpu), Some(load)),
+        None => (None, None),
+    };
+    Sample {
+        at,
+        cpu,
+        load,
+        temp: thermal::read(),
+        mem: mem::read(),
+        disks: disk::read(),
+        net: net::read(),
+        procs: (scope == Scope::WithProcesses).then(proc::read_all),
+    }
 }
 
 /// How long to wait before the next read so the reads start one `period` apart; none if the read took longer.
@@ -174,5 +195,18 @@ mod tests {
             Duration::from_millis(10),
         );
         assert_eq!(*scopes.borrow(), vec![Scope::WithProcesses, Scope::Overview]);
+    }
+
+    #[test]
+    fn read_sample_reads_processes_only_with_that_scope() {
+        assert!(read_sample(Scope::Overview).procs.is_none());
+        let with = read_sample(Scope::WithProcesses);
+        assert!(with.procs.unwrap().iter().any(|p| p.pid == std::process::id()));
+    }
+
+    #[test]
+    fn read_sample_of_this_machine_has_cpu_and_memory() {
+        let s = read_sample(Scope::Overview);
+        assert!(s.cpu.is_some() && s.mem.is_some() && s.load.is_some());
     }
 }
