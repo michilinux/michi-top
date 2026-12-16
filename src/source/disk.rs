@@ -58,6 +58,37 @@ pub fn parse_mounts(mountinfo: &str) -> Vec<Mount> {
     mounts
 }
 
+/// A mount point's size in bytes. `free` is what an ordinary user can still write.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DiskRaw {
+    pub path: String,
+    pub total: u64,
+    pub free: u64,
+}
+
+/// From the block counts `statvfs` gives; a filesystem of size 0 is not a disk worth showing.
+fn usage_from(path: &str, blocks: u64, frsize: u64, available_blocks: u64) -> Option<DiskRaw> {
+    let total = blocks.saturating_mul(frsize);
+    (total > 0).then(|| DiskRaw {
+        path: path.to_string(),
+        total,
+        free: available_blocks.saturating_mul(frsize).min(total),
+    })
+}
+
+pub fn usage(path: &str) -> Option<DiskRaw> {
+    let s = rustix::fs::statvfs(path).ok()?;
+    usage_from(path, s.f_blocks, s.f_frsize, s.f_bavail)
+}
+
+/// Every real mount point with its size now; one that cannot be read is skipped.
+pub fn read() -> Vec<DiskRaw> {
+    let Ok(mountinfo) = std::fs::read_to_string("/proc/self/mountinfo") else {
+        return Vec::new();
+    };
+    parse_mounts(&mountinfo).iter().filter_map(|m| usage(&m.path)).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -97,5 +128,23 @@ mod tests {
     fn mounts_ignore_virtual_filesystems() {
         let m = parse_mounts(MOUNTINFO);
         assert_eq!(paths(&m), vec!["/", "/boot/efi", "/mnt/Mi Disco"]);
+    }
+
+    #[test]
+    fn zero_sized_filesystem_is_skipped() {
+        assert_eq!(usage_from("/x", 0, 4096, 0), None);
+    }
+
+    #[test]
+    fn free_space_never_exceeds_total() {
+        let d = usage_from("/x", 100, 1000, 150).unwrap();
+        assert_eq!((d.total, d.free), (100_000, 100_000));
+    }
+
+    #[test]
+    fn usage_of_an_existing_path_has_size_and_a_missing_one_is_none() {
+        let d = usage("/").unwrap();
+        assert!(d.total > 0 && d.free <= d.total);
+        assert_eq!(usage("/this/path/does/not/exist"), None);
     }
 }
