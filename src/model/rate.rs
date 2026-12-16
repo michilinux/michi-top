@@ -19,6 +19,16 @@ pub fn percent(busy: u64, total: u64) -> f32 {
     100.0 * busy as f32 / total as f32
 }
 
+/// A process's CPU use as a percentage of one core, from its cumulative clock ticks: a multi-threaded process can go
+/// over 100. Ticks that went backwards, no time elapsed or no tick rate all give 0.
+pub fn proc_cpu(prev_ticks: u64, cur_ticks: u64, elapsed: Duration, clk_tck: u64) -> f32 {
+    let seconds = clk_tck as f64 * elapsed.as_secs_f64();
+    if seconds == 0.0 || cur_ticks < prev_ticks {
+        return 0.0;
+    }
+    (100.0 * (cur_ticks - prev_ticks) as f64 / seconds) as f32
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -42,5 +52,18 @@ mod tests {
     fn percent_is_zero_for_zero_total() {
         assert_eq!(percent(5, 0), 0.0);
         assert_eq!(percent(50, 100), 50.0);
+    }
+
+    #[test]
+    fn proc_cpu_is_percent_of_one_core() {
+        assert_eq!(proc_cpu(0, 100, Duration::from_secs(1), 100), 100.0);
+        assert_eq!(proc_cpu(0, 100, Duration::from_millis(500), 100), 200.0);
+    }
+
+    #[test]
+    fn proc_cpu_zero_when_ticks_go_backwards_or_time_does_not_pass() {
+        assert_eq!(proc_cpu(100, 50, Duration::from_secs(1), 100), 0.0);
+        assert_eq!(proc_cpu(0, 50, Duration::ZERO, 100), 0.0);
+        assert_eq!(proc_cpu(0, 50, Duration::from_secs(1), 0), 0.0);
     }
 }
