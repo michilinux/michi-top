@@ -5,4 +5,4 @@ edition = "2024"
 license = "MIT"
 
 [dependencies]
-iced = { version = "0.14", default-features = false, features = ["tiny-skia", "wayland", "x11", "thread-pool"] }
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "svg", "wayland", "x11", "thread-pool", "smol"] }

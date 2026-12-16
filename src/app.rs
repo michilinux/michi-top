@@ -1,0 +1,134 @@
+//! The application: its state, its messages and what they change.
+
+use iced::widget::{Space, column, container, mouse_area, stack, text};
+use iced::{Element, Length, Subscription, Task, Theme, window};
+
+use crate::ui::theme::{self, Palette};
+use crate::ui::titlebar;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum View {
+    Performance,
+    Processes,
+}
+
+pub struct App {
+    pub view: View,
+    maximized: bool,
+    palette: Palette,
+}
+
+#[derive(Debug, Clone)]
+pub enum Message {
+    Show(View),
+    WindowMinimize,
+    WindowMaximize,
+    WindowClose,
+    WindowDrag,
+    WindowResize(window::Direction),
+    Resized,
+    Maximized(bool),
+}
+
+pub fn ui_font() -> iced::Font {
+    theme::UI_FONT
+}
+
+impl App {
+    pub fn new() -> App {
+        App {
+            view: View::Performance,
+            maximized: false,
+            palette: Palette::dark(),
+        }
+    }
+
+    pub fn title(&self) -> String {
+        "michi-top".into()
+    }
+
+    pub fn theme(&self) -> Theme {
+        let p = &self.palette;
+        Theme::custom(
+            "Michi Carbonfox",
+            iced::theme::Palette {
+                background: p.background,
+                text: p.text,
+                primary: p.accent,
+                success: p.success,
+                warning: p.warning,
+                danger: p.error,
+            },
+        )
+    }
+
+    pub fn update(&mut self, message: Message) -> Task<Message> {
+        match message {
+            Message::Show(view) => self.view = view,
+            Message::WindowMinimize => return window::oldest().and_then(|id| window::minimize(id, true)),
+            Message::WindowMaximize => return window::oldest().and_then(window::toggle_maximize),
+            Message::WindowClose => return window::oldest().and_then(window::close),
+            Message::WindowDrag => return window::oldest().and_then(window::drag),
+            Message::WindowResize(direction) => {
+                return window::oldest().and_then(move |id| window::drag_resize(id, direction));
+            }
+            Message::Resized => return window::oldest().and_then(window::is_maximized).map(Message::Maximized),
+            Message::Maximized(maximized) => self.maximized = maximized,
+        }
+        Task::none()
+    }
+
+    pub fn subscription(&self) -> Subscription<Message> {
+        window::resize_events().map(|_| Message::Resized)
+    }
+
+    pub fn view(&self) -> Element<'_, Message> {
+        let p = self.palette;
+        let label = match self.view {
+            View::Performance => "Performance",
+            View::Processes => "Processes",
+        };
+        let body = container(text(label).color(p.text_secondary))
+            .center(Length::Fill)
+            .style(move |_| container::Style {
+                background: Some(p.background.into()),
+                ..container::Style::default()
+            });
+        let content = column![titlebar::view(self.view, self.maximized, &p), body];
+        stack![content, resize_handles()].into()
+    }
+}
+
+/// Thin strips along the window edges that start a resize, since the window has no decorations.
+fn resize_handles<'a>() -> Element<'a, Message> {
+    use window::Direction::*;
+    let edge = 4.0;
+    let strip = |d, w: Length, h: Length| {
+        mouse_area(container(Space::new()).width(w).height(h))
+            .on_press(Message::WindowResize(d))
+            .interaction(match d {
+                North | South => iced::mouse::Interaction::ResizingVertically,
+                East | West => iced::mouse::Interaction::ResizingHorizontally,
+                _ => iced::mouse::Interaction::Crosshair,
+            })
+    };
+    let fill = Length::Fill;
+    let e = Length::Fixed(edge);
+    let top = iced::widget::row![strip(NorthWest, e, e), strip(North, fill, e), strip(NorthEast, e, e)];
+    let bottom = iced::widget::row![strip(SouthWest, e, e), strip(South, fill, e), strip(SouthEast, e, e)];
+    let middle = iced::widget::row![strip(West, e, fill), Space::new().width(fill), strip(East, e, fill)];
+    column![top, middle.height(fill), bottom].into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn show_switches_view() {
+        let mut app = App::new();
+        assert_eq!(app.view, View::Performance);
+        let _ = app.update(Message::Show(View::Processes));
+        assert_eq!(app.view, View::Processes);
+    }
+}
