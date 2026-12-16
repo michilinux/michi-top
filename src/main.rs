@@ -2,6 +2,8 @@ mod app;
 #[allow(dead_code)] // wired in by the later tasks; the last one removes this
 mod model;
 #[allow(dead_code)] // wired in by the later tasks; the last one removes this
+mod sampler;
+#[allow(dead_code)] // wired in by the later tasks; the last one removes this
 mod source;
 mod ui;
 
