@@ -3,16 +3,20 @@
 use std::ops::Range;
 
 use iced::alignment::Horizontal;
+use iced::widget::scrollable::{self, Direction, Scrollbar};
 use iced::widget::text::Wrapping;
-use iced::widget::{Space, button, column, container, row, scrollable, text};
+use iced::widget::{Space, button, column, container, row, text};
 use iced::{Border, Element, Length, Padding, border};
 
 use crate::app::Message;
 use crate::ui::format::bytes;
 use crate::ui::processes::{Col, Msg, ProcView, State};
-use crate::ui::theme::{DATA_FONT, Palette, UI_FONT};
+use crate::ui::theme::{CONTROL_R, DATA_FONT, Palette, UI_FONT, tint};
 
-pub const ROW_H: f32 = 26.0;
+/// Height of a row including its 1 px divider.
+pub const ROW_H: f32 = 32.0;
+/// Space at the left and right of every row, so a selected row floats inside the table.
+const ROW_MARGIN: f32 = 8.0;
 /// Rows built above and below the viewport so a fast scroll never shows a blank.
 pub const OVERSCAN: usize = 3;
 
@@ -45,6 +49,16 @@ pub fn cpu_text(cpu: f32) -> String {
     format!("{cpu:.1}%")
 }
 
+/// Whether a CPU value gets the soft orange pill: only when the text would not read `0.0%`.
+pub fn cpu_pill(cpu: f32) -> bool {
+    cpu_text(cpu) != "0.0%"
+}
+
+/// A column header: 11 px uppercase.
+pub fn header_text(label: &str) -> String {
+    label.to_uppercase()
+}
+
 pub fn mem_text(mem: u64) -> String {
     bytes(mem)
 }
@@ -54,6 +68,26 @@ fn name_cell<'a>(value: String, color: iced::Color) -> Element<'a, Message> {
     container(text(value).size(13).font(UI_FONT).color(color).wrapping(Wrapping::None))
         .width(Length::Fill)
         .clip(true)
+        .into()
+}
+
+/// The CPU figure: right-aligned like the other numbers, inside a soft orange pill when it is above 0.0 %.
+fn cpu_cell<'a>(cpu: f32, p: &Palette) -> Element<'a, Message> {
+    let p = *p;
+    let value = container(text(cpu_text(cpu)).size(13).font(DATA_FONT).color(p.text))
+        .padding([1, 6])
+        .style(move |_| container::Style {
+            background: cpu_pill(cpu).then(|| tint(p.accent, 0.14).into()),
+            border: border::rounded(CONTROL_R),
+            ..container::Style::default()
+        });
+    container(value)
+        .width(Length::Fixed(CPU_W))
+        .align_x(Horizontal::Right)
+        .padding(Padding {
+            right: GAP - 6.0,
+            ..Padding::ZERO
+        })
         .into()
 }
 
@@ -77,10 +111,10 @@ fn header<'a>(state: &State, p: &Palette) -> Element<'a, Message> {
             (true, true) => " ▼",
             (true, false) => " ▲",
         };
-        let color = if state.col == col { p.accent } else { p.text_secondary };
+        let color = if state.col == col { p.accent } else { p.header };
         button(
-            text(format!("{label}{arrow}"))
-                .size(12)
+            text(format!("{}{arrow}", header_text(label)))
+                .size(11)
                 .font(UI_FONT)
                 .color(color)
                 .width(Length::Fill)
@@ -101,41 +135,41 @@ fn header<'a>(state: &State, p: &Palette) -> Element<'a, Message> {
         head("Memory", Col::Memory, Length::Fixed(MEM_W), Horizontal::Right),
     ]
     .padding(Padding {
-        top: 6.0,
-        bottom: 6.0,
-        left: 12.0,
-        right: 12.0,
+        top: 8.0,
+        bottom: 8.0,
+        left: 12.0 + ROW_MARGIN,
+        right: 12.0 + ROW_MARGIN,
     });
     // a 1 px line under the header separates it from the rows
     let line = container(Space::new())
         .width(Length::Fill)
         .height(Length::Fixed(1.0))
         .style(move |_| container::Style {
-            background: Some(p.border.into()),
+            background: Some(crate::ui::theme::hairline().into()),
             ..container::Style::default()
         });
     column![labels, line].into()
 }
 
-/// The background of a row: the active element when selected (even under the pointer), the neutral selection when only
+/// The background of a row: the orange tint when selected (even under the pointer), the neutral selection when only
 /// hovered, none otherwise.
 pub fn row_background(selected: bool, hovered: bool, p: &Palette) -> Option<iced::Color> {
     match (selected, hovered) {
-        (true, _) => Some(p.active),
+        (true, _) => Some(tint(p.accent, 0.14)),
         (false, true) => Some(p.hover),
         (false, false) => None,
     }
 }
 
 /// Width of the orange bar at the left of the selected row.
-pub const SELECTION_BAR: f32 = 2.0;
+pub const SELECTION_BAR: f32 = 3.0;
 
 fn line<'a>(r: &ProcView, selected: bool, p: &Palette) -> Element<'a, Message> {
     let pal = *p;
     let columns = row![
         name_cell(r.name.clone(), p.text),
         number_cell(r.pid.to_string(), PID_W, p.text_secondary),
-        number_cell(cpu_text(r.cpu), CPU_W, p.text),
+        cpu_cell(r.cpu, p),
         number_cell(mem_text(r.mem), MEM_W, p.text),
     ]
     .padding(Padding {
@@ -152,9 +186,9 @@ fn line<'a>(r: &ProcView, selected: bool, p: &Palette) -> Element<'a, Message> {
             ..container::Style::default()
         });
     let content = row![bar, columns].align_y(iced::Alignment::Center);
-    button(content)
+    let item = button(content)
         .on_press(Message::Processes(Msg::Select(r.key)))
-        .height(Length::Fixed(ROW_H))
+        .height(Length::Fixed(ROW_H - 1.0))
         .width(Length::Fill)
         .padding(Padding {
             right: 12.0,
@@ -166,11 +200,25 @@ fn line<'a>(r: &ProcView, selected: bool, p: &Palette) -> Element<'a, Message> {
                 background,
                 text_color: pal.text,
                 border: Border {
-                    radius: border::radius(0),
+                    radius: border::radius(CONTROL_R),
                     ..Border::default()
                 },
                 ..button::Style::default()
             }
+        });
+    // a very faint divider under every row, inset like the rows themselves
+    let divider = container(Space::new())
+        .width(Length::Fill)
+        .height(Length::Fixed(1.0))
+        .style(move |_| container::Style {
+            background: Some(crate::ui::theme::hairline().into()),
+            ..container::Style::default()
+        });
+    container(column![item, divider])
+        .padding(Padding {
+            left: ROW_MARGIN,
+            right: ROW_MARGIN,
+            ..Padding::ZERO
         })
         .into()
 }
@@ -185,7 +233,20 @@ pub fn view<'a>(state: &'a State, p: &Palette) -> Element<'a, Message> {
         rows = rows.push(line(r, state.selected == Some(r.key), p));
     }
     rows = rows.push(Space::new().height(Length::Fixed(below)));
-    let list = scrollable(rows).height(Length::Fill).on_scroll(|v| {
+    let list = scrollable::Scrollable::with_direction(
+        rows,
+        Direction::Vertical(Scrollbar::new().width(5).scroller_width(5).margin(2)),
+    )
+    .height(Length::Fill)
+    .style(|theme, status| {
+        let mut style = scrollable::default(theme, status);
+        // a thin rail with no track and a rounded scroller
+        style.vertical_rail.background = None;
+        style.vertical_rail.scroller.background = tint(iced::Color::WHITE, 0.22).into();
+        style.vertical_rail.scroller.border.radius = border::radius(3);
+        style
+    })
+    .on_scroll(|v| {
         Message::Processes(Msg::Scrolled {
             offset: v.absolute_offset().y,
             height: v.bounds().height,
@@ -201,7 +262,7 @@ mod tests {
     #[test]
     fn cell_widths_leave_room_for_the_name() {
         // the smallest window, the panel beside the table and the paddings around both
-        let room = 640.0 - crate::ui::processes::panel::WIDTH - 12.0 * 3.0 - 2.0 * 12.0;
+        let room = 640.0 - crate::ui::processes::panel::WIDTH - 12.0 * 3.0 - 2.0 * 12.0 - 2.0 * ROW_MARGIN;
         assert!(
             room - (PID_W + CPU_W + MEM_W) > 60.0,
             "the name column would be squeezed out"
@@ -218,10 +279,27 @@ mod tests {
     }
 
     #[test]
-    fn selected_row_uses_the_active_colour_even_when_hovered() {
+    fn selected_row_uses_the_orange_tint_even_when_hovered() {
         let p = Palette::dark();
-        assert_eq!(row_background(true, true, &p), Some(p.active));
-        assert_eq!(row_background(true, false, &p), Some(p.active));
+        let tinted = crate::ui::theme::tint(p.accent, 0.14);
+        assert_eq!(row_background(true, true, &p), Some(tinted));
+        assert_eq!(row_background(true, false, &p), Some(tinted));
+    }
+
+    #[test]
+    fn cpu_pill_follows_the_displayed_value() {
+        assert!(!cpu_pill(0.0));
+        assert!(!cpu_pill(0.04), "0.04 reads 0.0% and gets no pill");
+        assert!(cpu_pill(0.05));
+        assert!(cpu_pill(73.0));
+        assert!(!cpu_pill(f32::NAN));
+        assert!(!cpu_pill(-2.0));
+    }
+
+    #[test]
+    fn header_text_is_uppercase() {
+        assert_eq!(header_text("Memory"), "MEMORY");
+        assert_eq!(header_text("PID"), "PID");
     }
 
     #[test]
