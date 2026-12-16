@@ -3,6 +3,7 @@ use std::time::Duration;
 use crate::sampler::Sample;
 use crate::source::cpu::CpuCounters;
 use crate::source::disk::DiskRaw;
+use crate::source::proc::ProcRaw;
 use history::History;
 
 pub mod history;
@@ -29,10 +30,29 @@ pub struct NetRate {
     pub up: f64,
 }
 
+/// One process as the table shows it. The key is the PID plus the start time: Linux reuses PIDs, so a PID alone could
+/// land a selection on a different process.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProcView {
+    pub key: (u32, u64),
+    pub pid: u32,
+    pub name: String,
+    /// Percent of one core, so a multi-threaded process can exceed 100.
+    pub cpu: f32,
+    pub mem: u64,
+    pub state: char,
+    pub uid: u32,
+    pub ppid: u32,
+}
+
 /// What the view shows: the latest values and the last 60 s of the ones that are drawn as graphs. It reads no files and
 /// draws nothing; everything that needs two samples (percentages, speeds) is derived here from their timestamps.
 pub struct Model {
     prev: Option<Sample>,
+    /// Clock ticks per second, which process CPU times are counted in.
+    clk_tck: u64,
+    /// Empty unless the sampler was asked to read processes.
+    pub procs: Vec<ProcView>,
     /// Total CPU use in percent.
     pub cpu: History<f32>,
     /// The latest use of each hardware thread in percent.
@@ -51,6 +71,8 @@ impl Model {
     pub fn new() -> Model {
         Model {
             prev: None,
+            clk_tck: rustix::param::clock_ticks_per_second().max(1),
+            procs: Vec::new(),
             cpu: History::new(WINDOW, CAP),
             threads: Vec::new(),
             load: None,
@@ -97,7 +119,43 @@ impl Model {
         if let Some(n) = self.net_now {
             self.net.push(s.at, n);
         }
+        self.procs = match &s.procs {
+            Some(now) => {
+                let before = self.prev.as_ref().and_then(|p| p.procs.as_deref());
+                self.proc_rows(now, before, elapsed)
+            }
+            None => Vec::new(),
+        };
         self.prev = Some(s);
+    }
+
+    /// A process present in both samples with the same PID and start time gets its CPU from the ticks between them;
+    /// any other has nothing to compare with and shows 0.
+    fn proc_rows(&self, now: &[ProcRaw], before: Option<&[ProcRaw]>, elapsed: Option<Duration>) -> Vec<ProcView> {
+        let earlier: std::collections::HashMap<(u32, u64), u64> = before
+            .unwrap_or_default()
+            .iter()
+            .map(|p| ((p.pid, p.start_ticks), p.cpu_ticks))
+            .collect();
+        now.iter()
+            .map(|p| {
+                let key = (p.pid, p.start_ticks);
+                let cpu = match (earlier.get(&key), elapsed) {
+                    (Some(&prev), Some(el)) => rate::proc_cpu(prev, p.cpu_ticks, el, self.clk_tck),
+                    _ => 0.0,
+                };
+                ProcView {
+                    key,
+                    pid: p.pid,
+                    name: p.name.clone(),
+                    cpu,
+                    mem: p.rss_bytes,
+                    state: p.state,
+                    uid: p.uid,
+                    ppid: p.ppid,
+                }
+            })
+            .collect()
     }
 }
 
@@ -216,5 +274,66 @@ mod tests {
         m.apply(sample(t0 + Duration::from_secs(1), (800, 1000), (500, 500)));
         assert_eq!(m.net_now, Some(NetRate { down: 0.0, up: 0.0 }));
         assert_eq!(m.cpu.iter().last().map(|(_, v)| *v), Some(0.0));
+    }
+
+    use crate::source::proc::ProcRaw;
+
+    fn proc(pid: u32, start: u64, ticks: u64) -> ProcRaw {
+        ProcRaw {
+            pid,
+            start_ticks: start,
+            ppid: 1,
+            name: format!("p{pid}"),
+            state: 'S',
+            uid: 1000,
+            cpu_ticks: ticks,
+            rss_bytes: 4096,
+        }
+    }
+
+    #[test]
+    fn a_reused_pid_is_a_different_process() {
+        let t0 = Instant::now();
+        let mut m = Model::new();
+        m.clk_tck = 100;
+        let mut a = empty(t0);
+        a.procs = Some(vec![proc(7, 10, 1000)]);
+        m.apply(a);
+        let mut b = empty(t0 + Duration::from_secs(1));
+        b.procs = Some(vec![proc(7, 99, 5)]);
+        m.apply(b);
+        assert_eq!(m.procs.len(), 1);
+        assert_eq!(m.procs[0].key, (7, 99));
+        // the new owner of pid 7 has no earlier ticks to compare with, so no inherited cpu
+        assert_eq!(m.procs[0].cpu, 0.0);
+    }
+
+    #[test]
+    fn process_cpu_is_derived_from_ticks_and_elapsed_time() {
+        let t0 = Instant::now();
+        let mut m = Model::new();
+        m.clk_tck = 100;
+        let mut a = empty(t0);
+        a.procs = Some(vec![proc(7, 10, 0)]);
+        m.apply(a);
+        let mut b = empty(t0 + Duration::from_secs(2));
+        b.procs = Some(vec![proc(7, 10, 100)]);
+        m.apply(b);
+        assert_eq!(m.procs[0].cpu, 50.0);
+        assert_eq!(
+            (m.procs[0].mem, m.procs[0].pid, m.procs[0].name.as_str()),
+            (4096, 7, "p7")
+        );
+    }
+
+    #[test]
+    fn leaving_the_processes_view_clears_the_rows() {
+        let mut m = Model::new();
+        let mut a = empty(Instant::now());
+        a.procs = Some(vec![proc(7, 10, 0)]);
+        m.apply(a);
+        assert_eq!(m.procs.len(), 1);
+        m.apply(empty(Instant::now()));
+        assert!(m.procs.is_empty());
     }
 }
