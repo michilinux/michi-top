@@ -23,6 +23,12 @@ fn counters(line: &str) -> Option<CpuCounters> {
     })
 }
 
+/// The 1, 5 and 15 minute load averages from `/proc/loadavg`.
+pub fn parse_loadavg(text: &str) -> Option<[f32; 3]> {
+    let mut it = text.split_whitespace().map(|n| n.parse::<f32>());
+    Some([it.next()?.ok()?, it.next()?.ok()?, it.next()?.ok()?])
+}
+
 /// The aggregate line is required; a thread line that does not parse is skipped.
 pub fn parse_stat(stat: &str) -> Option<CpuRaw> {
     let mut all = None;
@@ -41,6 +47,13 @@ pub fn parse_stat(stat: &str) -> Option<CpuRaw> {
     Some(CpuRaw { all: all?, threads })
 }
 
+/// The counters and the load average now; `None` if either file cannot be read or parsed.
+pub fn read() -> Option<(CpuRaw, [f32; 3])> {
+    let stat = std::fs::read_to_string("/proc/stat").ok()?;
+    let load = std::fs::read_to_string("/proc/loadavg").ok()?;
+    Some((parse_stat(&stat)?, parse_loadavg(&load)?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,6 +69,13 @@ mod tests {
         assert_eq!(raw.threads.len(), 2);
         assert_eq!(raw.all, CpuCounters { idle: 800, total: 1000 });
         assert_eq!(raw.threads[0], CpuCounters { idle: 400, total: 500 });
+    }
+
+    #[test]
+    fn parse_loadavg_reads_three_values() {
+        assert_eq!(parse_loadavg("0.48 0.38 0.39 1/700 123\n"), Some([0.48, 0.38, 0.39]));
+        assert_eq!(parse_loadavg("0.48 0.38\n"), None);
+        assert_eq!(parse_loadavg("a b c\n"), None);
     }
 
     #[test]
