@@ -38,6 +38,7 @@ impl<T> History<T> {
         self.items.iter().map(|(t, v)| (*t, v))
     }
 
+    #[cfg(test)]
     pub fn len(&self) -> usize {
         self.items.len()
     }

@@ -5,7 +5,6 @@ use iced::{Color, Font};
 /// Ubuntu for the interface.
 pub const UI_FONT: Font = Font::with_name("Ubuntu");
 /// Hack for technical data; the cards draw their numbers with it.
-#[allow(dead_code)] // first used by the performance cards
 pub const DATA_FONT: Font = Font::with_name("Hack");
 
 #[derive(Debug, Clone, Copy, PartialEq)]
