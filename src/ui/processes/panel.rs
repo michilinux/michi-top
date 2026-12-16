@@ -1,8 +1,9 @@
 //! The side panel of the selected process: who owns it, what state it is in, what started it, its children and its use.
 
-use iced::widget::{column, container, scrollable, text};
+use iced::widget::{button, column, container, scrollable, text};
 use iced::{Border, Element, Length, border};
 
+use crate::actions::Signal;
 use crate::app::Message;
 use crate::ui::format::bytes;
 use crate::ui::processes::{ProcView, State, children, find, parent_of, state_text};
@@ -16,6 +17,45 @@ fn field<'a>(label: &'static str, value: String, p: &Palette) -> Element<'a, Mes
         text(value).size(13).font(DATA_FONT).color(p.text),
     ]
     .spacing(2)
+    .into()
+}
+
+/// A button that acts at once, with one static line under it saying what it does. There is no confirmation: choosing a
+/// process and ending it is a deliberate act.
+fn action<'a>(
+    label: &'static str,
+    hint: &'static str,
+    signal: Signal,
+    danger: bool,
+    p: &Palette,
+) -> Element<'a, Message> {
+    let p = *p;
+    let color = if danger { p.error } else { p.text };
+    column![
+        button(text(label).size(13).color(color))
+            .on_press(Message::Act(signal))
+            .padding([6, 14])
+            .width(Length::Fill)
+            .style(move |_, status| button::Style {
+                background: Some(
+                    if status == button::Status::Hovered {
+                        p.active
+                    } else {
+                        p.elevated
+                    }
+                    .into()
+                ),
+                text_color: color,
+                border: Border {
+                    color: p.border,
+                    width: 1.0,
+                    radius: border::radius(0),
+                },
+                ..button::Style::default()
+            }),
+        text(hint).size(11).color(p.text_secondary),
+    ]
+    .spacing(4)
     .into()
 }
 
@@ -54,6 +94,8 @@ pub fn view<'a>(state: &'a State, all: &'a [ProcView], p: &Palette) -> Element<'
                 field("Started by", started_by, p),
                 field("Use", format!("{:.1}% CPU, {}", r.cpu, bytes(r.mem)), p),
                 field("Children", kids_text, p),
+                action("End", "Asks the process to close", Signal::Term, false, p),
+                action("Kill", "Closes it at once, without saving", Signal::Kill, true, p),
             ]
             .spacing(12)
             .into()
