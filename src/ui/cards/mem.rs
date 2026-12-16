@@ -46,6 +46,7 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
         ),
     ]
     .spacing(8)
+    .width(Length::Fill)
     .align_y(iced::Alignment::Center);
     figures = figures.push(usage);
     let labels = guides(mem.total_kib as f32).map(|v| kib(v as u64));

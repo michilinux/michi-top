@@ -21,11 +21,11 @@ pub fn used_percent(total: u64, free: u64) -> Option<String> {
 /// The pill itself: `fraction` of the track filled with `color`. A missing share draws an empty track.
 pub fn bar<'a, M: 'a>(fraction: Option<f32>, color: Color, track: Color) -> Element<'a, M> {
     progress_bar(0.0..=1.0, fraction.unwrap_or(0.0))
-        .girth(6)
+        .girth(8)
         .style(move |_| progress_bar::Style {
             background: track.into(),
             bar: color.into(),
-            border: border::rounded(3),
+            border: border::rounded(4),
         })
         .into()
 }

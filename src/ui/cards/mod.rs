@@ -38,7 +38,7 @@ const DISKS_MAX_H: f32 = 160.0;
 pub const MIN_WINDOW: (f32, f32) = (640.0, 680.0);
 
 /// The width of the figures on the left of a row.
-pub const FIGURES_W: f32 = 260.0;
+pub const FIGURES_W: f32 = 330.0;
 
 /// The icon that stands for a metric.
 pub fn icon_of(metric: Metric) -> Icon {

@@ -16,7 +16,7 @@ const LABEL_W: f32 = 58.0;
 const MARGIN_Y: f32 = 8.0;
 
 /// How opaque the fill under a line is at the line itself; it fades to nothing at the base.
-pub const FILL_TOP_ALPHA: f32 = 0.20;
+pub const FILL_TOP_ALPHA: f32 = 0.35;
 /// Dash and gap of the guide lines, in pixels.
 const GUIDE_DASH: [f32; 2] = [3.0, 4.0];
 
@@ -158,7 +158,7 @@ impl<Message> canvas::Program<Message> for Graph {
                 });
                 frame.fill(&area, fill_gradient(line.color, MARGIN_Y, MARGIN_Y + plot_h));
             }
-            frame.stroke(&stroke, Stroke::default().with_width(1.5).with_color(line.color));
+            frame.stroke(&stroke, Stroke::default().with_width(2.0).with_color(line.color));
         }
         vec![frame.into_geometry()]
     }

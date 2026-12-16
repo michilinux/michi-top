@@ -8,7 +8,7 @@ use iced::{Color, Point, Rectangle, Renderer, Size, Theme, mouse};
 pub const MIN_CELL: f32 = 6.0;
 pub const MAX_CELL: f32 = 24.0;
 /// Radius of the top corners of a thread bar.
-const TOP_RADIUS: f32 = 2.0;
+const TOP_RADIUS: f32 = 3.0;
 
 /// `cols` bars per row, `rows` rows, each bar `cell` wide.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -73,8 +73,8 @@ impl<Message> canvas::Program<Message> for Strip {
                 let top_rounded = Radius {
                     top_left: TOP_RADIUS,
                     top_right: TOP_RADIUS,
-                    bottom_right: 0.0,
-                    bottom_left: 0.0,
+                    bottom_right: TOP_RADIUS,
+                    bottom_left: TOP_RADIUS,
                 };
                 frame.fill(
                     &Path::rounded_rectangle(Point::new(x, y), size, top_rounded),
