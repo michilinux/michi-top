@@ -25,7 +25,7 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
                     iced::widget::Space::new().width(Length::Fill),
                     small(format!("{} free of {}", bytes(d.free), bytes(d.total)), p),
                 ],
-                progress_bar(0.0..=d.total as f32, used as f32)
+                progress_bar(0.0..=d.total.max(1) as f32, used as f32)
                     .girth(6)
                     .style(move |_| progress_bar::Style {
                         background: pal.elevated.into(),
