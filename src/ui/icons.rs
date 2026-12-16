@@ -1,0 +1,89 @@
+//! The line icons of the app: 24 by 24, 1.5 px stroke, drawn with the colour of the text around them.
+
+use iced::widget::{Svg, svg};
+use iced::{Color, Element, Length};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Icon {
+    Cpu,
+    Memory,
+    Network,
+    Disk,
+    Thermometer,
+    Load,
+    Search,
+    Process,
+    Performance,
+    Processes,
+}
+
+/// The SVG text of an icon.
+pub fn bytes(i: Icon) -> &'static [u8] {
+    match i {
+        Icon::Cpu => include_bytes!("../../assets/icons/cpu.svg"),
+        Icon::Memory => include_bytes!("../../assets/icons/memory.svg"),
+        Icon::Network => include_bytes!("../../assets/icons/network.svg"),
+        Icon::Disk => include_bytes!("../../assets/icons/disk.svg"),
+        Icon::Thermometer => include_bytes!("../../assets/icons/thermometer.svg"),
+        Icon::Load => include_bytes!("../../assets/icons/load.svg"),
+        Icon::Search => include_bytes!("../../assets/icons/search.svg"),
+        Icon::Process => include_bytes!("../../assets/icons/process.svg"),
+        Icon::Performance => include_bytes!("../../assets/icons/performance.svg"),
+        Icon::Processes => include_bytes!("../../assets/icons/processes.svg"),
+    }
+}
+
+/// An icon of `size` pixels in `color`. An SVG the renderer cannot read draws nothing.
+pub fn icon<'a, M: 'a>(i: Icon, size: f32, color: Color) -> Element<'a, M> {
+    Svg::new(svg::Handle::from_memory(bytes(i)))
+        .width(Length::Fixed(size))
+        .height(Length::Fixed(size))
+        .style(move |_, _| svg::Style { color: Some(color) })
+        .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ALL: [Icon; 10] = [
+        Icon::Cpu,
+        Icon::Memory,
+        Icon::Network,
+        Icon::Disk,
+        Icon::Thermometer,
+        Icon::Load,
+        Icon::Search,
+        Icon::Process,
+        Icon::Performance,
+        Icon::Processes,
+    ];
+
+    #[test]
+    fn every_icon_is_a_valid_line_svg() {
+        for i in ALL {
+            let text = std::str::from_utf8(bytes(i)).expect("an icon is text");
+            assert!(text.trim_start().starts_with("<svg"), "{i:?}");
+            for needle in [
+                "viewBox=\"0 0 24 24\"",
+                "stroke-width=\"1.5\"",
+                "fill=\"none\"",
+                "stroke=\"currentColor\"",
+            ] {
+                assert!(text.contains(needle), "{i:?} lacks {needle}");
+            }
+            assert!(text.trim_end().ends_with("</svg>"), "{i:?}");
+            // the handle accepts the bytes; whether they render is up to the svg renderer
+            let _ = iced::widget::svg::Handle::from_memory(bytes(i));
+        }
+    }
+
+    #[test]
+    fn icons_are_all_different() {
+        for (n, a) in ALL.iter().enumerate() {
+            for b in &ALL[n + 1..] {
+                assert_ne!(bytes(*a), bytes(*b), "{a:?} and {b:?} are the same drawing");
+            }
+        }
+    }
+}
