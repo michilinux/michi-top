@@ -1,11 +1,12 @@
 //! The application: its state, its messages and what they change.
 
-use iced::widget::{Space, column, container, mouse_area, stack, text};
+use iced::widget::{Space, column, container, mouse_area, stack};
 use iced::{Element, Length, Subscription, Task, Theme, window};
 
 use crate::model::Model;
 use crate::sampler::{self, Event, Scope};
 use crate::ui::cards;
+use crate::ui::processes::{self, State as ProcState};
 use crate::ui::theme::{self, Palette};
 use crate::ui::titlebar;
 
@@ -22,6 +23,7 @@ pub struct App {
     /// Tells the sampler what to read; present once the sampler has said it is ready.
     sampler: Option<std::sync::mpsc::Sender<Scope>>,
     model: Model,
+    procs: ProcState,
 }
 
 #[derive(Debug, Clone)]
@@ -35,6 +37,7 @@ pub enum Message {
     Resized,
     Maximized(bool),
     Sampler(Event),
+    Processes(processes::Msg),
 }
 
 pub fn ui_font() -> iced::Font {
@@ -49,6 +52,7 @@ impl App {
             palette: Palette::dark(),
             sampler: None,
             model: Model::new(),
+            procs: ProcState::default(),
         }
     }
 
@@ -84,7 +88,14 @@ impl App {
             Message::Resized => return window::oldest().and_then(window::is_maximized).map(Message::Maximized),
             Message::Maximized(maximized) => self.maximized = maximized,
             Message::Sampler(Event::Ready(scope)) => self.sampler = Some(scope),
-            Message::Sampler(Event::Sample(sample)) => self.model.apply(sample),
+            Message::Sampler(Event::Sample(sample)) => {
+                self.model.apply(sample);
+                self.procs.refresh(&self.model.procs);
+            }
+            Message::Processes(msg) => {
+                self.procs.update(msg);
+                self.procs.refresh(&self.model.procs);
+            }
         }
         Task::none()
     }
@@ -100,7 +111,7 @@ impl App {
         let p = self.palette;
         let content: Element<'_, Message> = match self.view {
             View::Performance => cards::view(&self.model, &p),
-            View::Processes => text("Processes").color(p.text_secondary).into(),
+            View::Processes => processes::view(&self.procs, &self.model.procs, &p),
         };
         let body = container(content)
             .center(Length::Fill)
