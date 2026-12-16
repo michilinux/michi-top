@@ -51,7 +51,6 @@ pub enum Msg {
     SortBy(Col),
     Select((u32, u64)),
     /// Close the panel: nothing is selected any more.
-    #[allow(dead_code)] // the panel header sends it in Task 7, which removes this
     Close,
     Scrolled {
         offset: f32,
