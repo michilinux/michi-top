@@ -3,7 +3,6 @@
 use iced::widget::{Svg, svg};
 use iced::{Color, Element, Length};
 
-#[allow(dead_code)] // the card and search icons are used by Tasks 4, 6 and 7; the last of them removes this
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Icon {
     Cpu,
@@ -13,6 +12,7 @@ pub enum Icon {
     Thermometer,
     Load,
     Search,
+    #[allow(dead_code)] // first used in Task 8 (the inspector header), which removes this
     Process,
     Performance,
     Processes,

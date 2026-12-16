@@ -8,11 +8,12 @@ pub mod dialog;
 pub mod panel;
 pub mod table;
 
-use iced::widget::{column, row, text_input};
+use iced::widget::{column, container, row, text_input};
 use iced::{Element, Length};
 
 use crate::app::Message;
-use crate::ui::theme::Palette;
+use crate::ui::icons::{Icon, icon};
+use crate::ui::theme::{FIELD_R, Palette, hairline, tint};
 
 /// Everything the view remembers between refreshes: what the user asked for, and the rows that follow from it.
 pub struct State {
@@ -100,6 +101,42 @@ impl State {
     }
 }
 
+/// The search field: a 36 px rounded box with a magnifier on its left. There is no shortcut badge, since the app has no
+/// shortcut to focus it.
+fn search_field<'a>(state: &'a State, p: &Palette) -> Element<'a, Message> {
+    let p = *p;
+    let input = text_input("Search by name or PID", &state.query)
+        .on_input(|q| Message::Processes(Msg::Query(q)))
+        .padding(0)
+        .size(14)
+        .style(move |_, _| text_input::Style {
+            background: iced::Color::TRANSPARENT.into(),
+            border: iced::Border::default(),
+            icon: p.muted,
+            placeholder: p.muted,
+            value: p.text,
+            selection: tint(p.accent, 0.35),
+        });
+    container(
+        row![icon(Icon::Search, 16.0, p.muted), input]
+            .spacing(10)
+            .align_y(iced::Alignment::Center),
+    )
+    .height(Length::Fixed(36.0))
+    .padding([0, 12])
+    .align_y(iced::Alignment::Center)
+    .style(move |_| container::Style {
+        background: Some(p.field.into()),
+        border: iced::Border {
+            color: hairline(),
+            width: 1.0,
+            radius: iced::border::radius(FIELD_R),
+        },
+        ..container::Style::default()
+    })
+    .into()
+}
+
 /// Whether the panel is drawn: only for a selected process that is still listed.
 pub fn panel_open(state: &State, all: &[ProcView]) -> bool {
     state.selected.is_some_and(|key| find(all, key).is_some())
@@ -107,9 +144,7 @@ pub fn panel_open(state: &State, all: &[ProcView]) -> bool {
 
 /// The whole view: a search field above the table, and the panel beside it while a process is selected.
 pub fn view<'a>(state: &'a State, all: &'a [ProcView], p: &Palette) -> Element<'a, Message> {
-    let search = text_input("Search by name or PID", &state.query)
-        .on_input(|q| Message::Processes(Msg::Query(q)))
-        .padding(8);
+    let search = search_field(state, p);
     let body = column![search, table::view(state, p)].spacing(8).width(Length::Fill);
     let mut page = row![body].spacing(12).padding(12);
     if panel_open(state, all) {
