@@ -1,7 +1,10 @@
 //! The single reader of the system: a thread that samples once per period and never overlaps itself.
 
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
+
+use iced::Subscription;
+use iced::futures::{SinkExt, Stream, StreamExt};
 
 use crate::source::cpu::{self, CpuRaw};
 use crate::source::disk::{self, DiskRaw};
@@ -9,6 +12,16 @@ use crate::source::mem::{self, MemRaw};
 use crate::source::net::{self, NetRaw};
 use crate::source::proc::{self, ProcRaw};
 use crate::source::thermal;
+
+/// One read per second: a graph of 60 s then has about 60 points.
+pub const PERIOD: Duration = Duration::from_secs(1);
+
+/// What the sampler tells the app: first the way to change its scope, then every sample.
+#[derive(Clone, Debug)]
+pub enum Event {
+    Ready(Sender<Scope>),
+    Sample(Sample),
+}
 
 /// What the app wants read. Walking `/proc/<pid>/` costs far more than the other sources, so processes are read only
 /// while their view is open.
@@ -81,6 +94,34 @@ pub fn run(
         out(read(scope));
         wait = wait_after(period, started.elapsed());
     }
+}
+
+/// The sampler thread as an Iced subscription. The thread ends when the app drops the `Sender<Scope>` it was handed.
+pub fn subscription() -> Subscription<Event> {
+    Subscription::run(stream)
+}
+
+fn stream() -> impl Stream<Item = Event> {
+    iced::stream::channel(8, async |mut output| {
+        let (scope_tx, scope_rx) = mpsc::channel();
+        let (sample_tx, mut sample_rx) = iced::futures::channel::mpsc::unbounded();
+        std::thread::spawn(move || {
+            run(
+                scope_rx,
+                move |sample| {
+                    let _ = sample_tx.unbounded_send(sample);
+                },
+                read_sample,
+                PERIOD,
+            )
+        });
+        let _ = output.send(Event::Ready(scope_tx)).await;
+        while let Some(sample) = sample_rx.next().await {
+            if output.send(Event::Sample(sample)).await.is_err() {
+                break;
+            }
+        }
+    })
 }
 
 #[cfg(test)]

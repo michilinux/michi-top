@@ -3,6 +3,7 @@
 use iced::widget::{Space, column, container, mouse_area, stack, text};
 use iced::{Element, Length, Subscription, Task, Theme, window};
 
+use crate::sampler::{self, Event, Sample, Scope};
 use crate::ui::theme::{self, Palette};
 use crate::ui::titlebar;
 
@@ -16,6 +17,9 @@ pub struct App {
     pub view: View,
     maximized: bool,
     palette: Palette,
+    /// Tells the sampler what to read; present once the sampler has said it is ready.
+    sampler: Option<std::sync::mpsc::Sender<Scope>>,
+    latest: Option<Sample>,
 }
 
 #[derive(Debug, Clone)]
@@ -28,6 +32,7 @@ pub enum Message {
     WindowResize(window::Direction),
     Resized,
     Maximized(bool),
+    Sampler(Event),
 }
 
 pub fn ui_font() -> iced::Font {
@@ -40,6 +45,8 @@ impl App {
             view: View::Performance,
             maximized: false,
             palette: Palette::dark(),
+            sampler: None,
+            latest: None,
         }
     }
 
@@ -74,12 +81,17 @@ impl App {
             }
             Message::Resized => return window::oldest().and_then(window::is_maximized).map(Message::Maximized),
             Message::Maximized(maximized) => self.maximized = maximized,
+            Message::Sampler(Event::Ready(scope)) => self.sampler = Some(scope),
+            Message::Sampler(Event::Sample(sample)) => self.latest = Some(sample),
         }
         Task::none()
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
-        window::resize_events().map(|_| Message::Resized)
+        Subscription::batch([
+            window::resize_events().map(|_| Message::Resized),
+            sampler::subscription().map(Message::Sampler),
+        ])
     }
 
     pub fn view(&self) -> Element<'_, Message> {
@@ -123,6 +135,7 @@ fn resize_handles<'a>() -> Element<'a, Message> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sampler::read_sample;
 
     #[test]
     fn show_switches_view() {
@@ -130,5 +143,15 @@ mod tests {
         assert_eq!(app.view, View::Performance);
         let _ = app.update(Message::Show(View::Processes));
         assert_eq!(app.view, View::Processes);
+    }
+
+    #[test]
+    fn sampler_events_are_kept() {
+        let mut app = App::new();
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let _ = app.update(Message::Sampler(Event::Ready(tx)));
+        assert!(app.sampler.is_some() && app.latest.is_none());
+        let _ = app.update(Message::Sampler(Event::Sample(read_sample(Scope::Overview))));
+        assert!(app.latest.is_some());
     }
 }
