@@ -1,10 +1,11 @@
-use iced::widget::{canvas, column};
+use iced::widget::{Space, canvas, column, row};
 use iced::{Element, Length};
 
 use crate::app::Message;
 use crate::model::Model;
 use crate::ui::cards::{NONE, big, metric_row, small};
 use crate::ui::graph::{self, Graph, Line};
+use crate::ui::icons::{Icon, icon};
 use crate::ui::strip::Strip;
 use crate::ui::theme::{Metric, Palette};
 
@@ -18,26 +19,27 @@ pub fn cpu_figure(now: Option<f32>) -> String {
 
 pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
     let now = m.cpu.iter().last().map(|(_, v)| *v);
-    // temperature and load average share one line: three short facts that fit beside nothing else
-    let mut facts = Vec::new();
+    // temperature and load average share one line, each with its small icon
+    let mut facts = row![].spacing(6).align_y(iced::Alignment::Center);
     if let Some(t) = m.temp {
-        facts.push(format!("{t:.0}°C"));
+        facts = facts
+            .push(icon(Icon::Thermometer, 14.0, p.muted))
+            .push(small(format!("{t:.0}°C"), p));
     }
     if let Some([a, b, c]) = m.load {
-        facts.push(format!("Load {a:.2} {b:.2} {c:.2}"));
+        facts = facts
+            .push(Space::new().width(Length::Fixed(6.0)))
+            .push(icon(Icon::Load, 14.0, p.muted))
+            .push(small(format!("{a:.2} {b:.2} {c:.2}"), p));
     }
     let strip = canvas(Strip {
         threads: m.threads.clone(),
         bar: p.metric(Metric::Cpu),
-        track: p.elevated,
+        track: p.bar_rest,
     })
     .width(Length::Fill)
     .height(Length::Fixed(40.0));
-    let mut figures = column![big(cpu_figure(now), p)].spacing(6);
-    if !facts.is_empty() {
-        figures = figures.push(small(facts.join("  ·  "), p));
-    }
-    let figures = figures.push(strip);
+    let figures = column![big(cpu_figure(now), p), facts, strip].spacing(6);
     let graph = canvas(Graph {
         lines: vec![Line {
             series: graph::series(&m.cpu, |v| *v),

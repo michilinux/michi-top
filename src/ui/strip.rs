@@ -1,11 +1,14 @@
 //! How the compact strip of per-thread bars lays out, from a few threads to over a hundred, and the widget that draws it.
 
+use iced::border::Radius;
 use iced::widget::canvas::{self, Frame, Path};
 use iced::{Color, Point, Rectangle, Renderer, Size, Theme, mouse};
 
 /// The narrowest and the widest a bar gets: narrower is unreadable, wider is absurd for a single thread.
 pub const MIN_CELL: f32 = 6.0;
 pub const MAX_CELL: f32 = 24.0;
+/// Radius of the top corners of a thread bar.
+const TOP_RADIUS: f32 = 2.0;
 
 /// `cols` bars per row, `rows` rows, each bar `cell` wide.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -67,12 +70,27 @@ impl<Message> canvas::Program<Message> for Strip {
                     break;
                 }
                 let size = Size::new((l.cell - gap).max(1.0), row_h);
-                frame.fill(&Path::rectangle(Point::new(x, y), size), self.track);
-                let fill = row_h * (pct / 100.0).clamp(0.0, 1.0);
+                let top_rounded = Radius {
+                    top_left: TOP_RADIUS,
+                    top_right: TOP_RADIUS,
+                    bottom_right: 0.0,
+                    bottom_left: 0.0,
+                };
                 frame.fill(
-                    &Path::rectangle(Point::new(x, y + row_h - fill), Size::new(size.width, fill)),
-                    self.bar,
+                    &Path::rounded_rectangle(Point::new(x, y), size, top_rounded),
+                    self.track,
                 );
+                let fill = row_h * (pct / 100.0).clamp(0.0, 1.0);
+                if fill > 0.0 {
+                    frame.fill(
+                        &Path::rounded_rectangle(
+                            Point::new(x, y + row_h - fill),
+                            Size::new(size.width, fill),
+                            top_rounded,
+                        ),
+                        self.bar,
+                    );
+                }
             }
         }
         vec![frame.into_geometry()]

@@ -124,7 +124,7 @@ impl Palette {
             header: rgb(0x888888),
             field: rgb(0x202020),
             inset: rgb(0x1E1E1E),
-            bar_rest: rgb(0x2A2A2A),
+            bar_rest: rgb(0x3A3A3A),
             violet: rgb(0xA855F7),
             emerald: rgb(0x10B981),
             lime: rgb(0x84CC16),
@@ -210,7 +210,7 @@ mod tests {
         assert_eq!(p.header, Color::from_rgb8(0x88, 0x88, 0x88));
         assert_eq!(p.field, Color::from_rgb8(0x20, 0x20, 0x20));
         assert_eq!(p.inset, Color::from_rgb8(0x1E, 0x1E, 0x1E));
-        assert_eq!(p.bar_rest, Color::from_rgb8(0x2A, 0x2A, 0x2A));
+        assert_eq!(p.bar_rest, Color::from_rgb8(0x3A, 0x3A, 0x3A));
         assert_eq!(p.violet, Color::from_rgb8(0xA8, 0x55, 0xF7));
         assert_eq!(p.emerald, Color::from_rgb8(0x10, 0xB9, 0x81));
         assert_eq!(p.lime, Color::from_rgb8(0x84, 0xCC, 0x16));
