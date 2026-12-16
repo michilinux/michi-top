@@ -53,8 +53,8 @@ pub fn icon_of(metric: Metric) -> Icon {
 /// The title of a card: its icon in the metric's colour and its name in light grey.
 pub fn heading<'a>(label: &str, metric: Metric, p: &Palette) -> Element<'a, Message> {
     row![
-        icon(icon_of(metric), 16.0, p.metric(metric)),
-        text(label.to_string()).size(14).font(UI_FONT_MEDIUM).color(p.text)
+        icon(icon_of(metric), 22.0, p.metric(metric)),
+        text(label.to_string()).size(18).font(UI_FONT_MEDIUM).color(p.text)
     ]
     .spacing(8)
     .align_y(iced::Alignment::Center)
