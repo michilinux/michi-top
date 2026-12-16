@@ -66,25 +66,51 @@ fn header<'a>(state: &State, p: &Palette) -> Element<'a, Message> {
     .into()
 }
 
+/// The background of a row: the active element when selected (even under the pointer), the neutral selection when only
+/// hovered, none otherwise.
+pub fn row_background(selected: bool, hovered: bool, p: &Palette) -> Option<iced::Color> {
+    match (selected, hovered) {
+        (true, _) => Some(p.active),
+        (false, true) => Some(p.hover),
+        (false, false) => None,
+    }
+}
+
+/// Width of the orange bar at the left of the selected row.
+pub const SELECTION_BAR: f32 = 2.0;
+
 fn line<'a>(r: &ProcView, selected: bool, p: &Palette) -> Element<'a, Message> {
     let pal = *p;
-    let content = row![
+    let columns = row![
         cell(r.name.clone(), Length::Fill, p.text),
         cell(r.pid.to_string(), Length::Fixed(PID_W), p.text_secondary),
         cell(format!("{:.1}%", r.cpu), Length::Fixed(CPU_W), p.text),
         cell(bytes(r.mem), Length::Fixed(MEM_W), p.text),
-    ];
+    ]
+    .padding(Padding {
+        left: 10.0,
+        ..Padding::ZERO
+    });
+    // the bar is always there, transparent when not selected, so the columns never shift
+    let bar_color = if selected { pal.accent } else { iced::Color::TRANSPARENT };
+    let bar = container(Space::new())
+        .width(Length::Fixed(SELECTION_BAR))
+        .height(Length::Fill)
+        .style(move |_| container::Style {
+            background: Some(bar_color.into()),
+            ..container::Style::default()
+        });
+    let content = row![bar, columns].align_y(iced::Alignment::Center);
     button(content)
         .on_press(Message::Processes(Msg::Select(r.key)))
         .height(Length::Fixed(ROW_H))
         .width(Length::Fill)
-        .padding([4, 12])
+        .padding(Padding {
+            right: 12.0,
+            ..Padding::ZERO
+        })
         .style(move |_, status| {
-            let background = match (selected, status) {
-                (true, _) => Some(pal.active.into()),
-                (false, button::Status::Hovered) => Some(pal.elevated.into()),
-                _ => None,
-            };
+            let background = row_background(selected, status == button::Status::Hovered, &pal).map(Into::into);
             button::Style {
                 background,
                 text_color: pal.text,
@@ -120,6 +146,24 @@ pub fn view<'a>(state: &'a State, p: &Palette) -> Element<'a, Message> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn selected_row_uses_the_active_colour_even_when_hovered() {
+        let p = Palette::dark();
+        assert_eq!(row_background(true, true, &p), Some(p.active));
+        assert_eq!(row_background(true, false, &p), Some(p.active));
+    }
+
+    #[test]
+    fn hovered_row_uses_the_neutral_selection() {
+        let p = Palette::dark();
+        assert_eq!(row_background(false, true, &p), Some(p.hover));
+    }
+
+    #[test]
+    fn plain_row_has_no_background() {
+        assert_eq!(row_background(false, false, &Palette::dark()), None);
+    }
 
     #[test]
     fn visible_rows_are_only_the_ones_in_view_plus_a_margin() {
