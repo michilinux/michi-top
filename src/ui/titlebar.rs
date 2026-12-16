@@ -23,9 +23,7 @@ pub fn view<'a>(current: View, maximized: bool, p: &Palette) -> Element<'a, Mess
             Message::WindowClose,
             &p
         ),
-    ]
-    .spacing(8)
-    .align_y(iced::Alignment::Center);
+    ];
     let tabs = row![
         tab("Performance", Icon::Performance, View::Performance, current, &p),
         tab("Processes", Icon::Processes, View::Processes, current, &p),
@@ -35,9 +33,8 @@ pub fn view<'a>(current: View, maximized: bool, p: &Palette) -> Element<'a, Mess
     let bar = row![
         tabs,
         mouse_area(Space::new().width(Length::Fill).height(Length::Fill)).on_press(Message::WindowDrag),
-        controls.padding([0, 4]),
+        controls,
     ]
-    .spacing(8)
     .align_y(Alignment::Center);
     let strip = container(bar).height(HEIGHT).style(move |_| container::Style {
         background: Some(p.surface.into()),
@@ -97,11 +94,11 @@ fn control<'a>(icon: &'static [u8], message: Message, p: &Palette) -> Element<'a
                 .height(16)
                 .style(move |_, _| svg::Style { color: Some(p.text) }),
         )
-        .center(HEIGHT - 8.0),
+        .center(HEIGHT),
     )
     .padding(0)
     .on_press(message)
-    .style(move |_, status| round(&p, status))
+    .style(move |_, status| flat(&p, status))
     .into()
 }
 
@@ -113,20 +110,13 @@ fn maximize_icon(maximized: bool) -> &'static [u8] {
     }
 }
 
-/// A window control: a round button, a little lighter when hovered.
-fn round(p: &Palette, status: button::Status) -> button::Style {
+/// A window control: no background until hovered, square like the window.
+fn flat(p: &Palette, status: button::Status) -> button::Style {
     button::Style {
-        background: Some(
-            if status == button::Status::Active {
-                p.elevated
-            } else {
-                p.active
-            }
-            .into(),
-        ),
+        background: (status != button::Status::Active).then(|| p.active.into()),
         text_color: p.text,
         border: Border {
-            radius: border::radius(HEIGHT / 2.0),
+            radius: border::radius(0),
             ..Border::default()
         },
         ..button::Style::default()
