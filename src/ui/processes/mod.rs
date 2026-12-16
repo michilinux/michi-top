@@ -4,6 +4,7 @@ use std::cmp::Ordering;
 
 pub use crate::model::ProcView;
 
+pub mod panel;
 pub mod table;
 
 use iced::widget::{column, row, text_input};
@@ -19,6 +20,8 @@ pub struct State {
     pub descending: bool,
     /// The selected process by key, not by row, so it stays on the same process however the rows move.
     pub selected: Option<(u32, u64)>,
+    /// The owner of the selected process, read once per selection and not on every redraw: (uid, name).
+    pub owner: Option<(u32, String)>,
     /// How far the table is scrolled and how tall it is, to build only the rows in view.
     pub offset: f32,
     pub viewport: f32,
@@ -33,6 +36,7 @@ impl Default for State {
             col: Col::Cpu,
             descending: true,
             selected: None,
+            owner: None,
             offset: 0.0,
             viewport: 0.0,
             shown: Vec::new(),
@@ -74,16 +78,20 @@ impl State {
         let mut rows: Vec<ProcView> = filter(procs, &self.query).into_iter().cloned().collect();
         sort(&mut rows, self.col, self.descending);
         self.shown = rows;
+        let uid = self.selected.and_then(|key| find(procs, key)).map(|r| r.uid);
+        if uid != self.owner.as_ref().map(|(u, _)| *u) {
+            self.owner = uid.map(|u| (u, crate::source::users::owner(u)));
+        }
     }
 }
 
 /// The whole view: a search field above the table.
-pub fn view<'a>(state: &'a State, _all: &'a [ProcView], p: &Palette) -> Element<'a, Message> {
+pub fn view<'a>(state: &'a State, all: &'a [ProcView], p: &Palette) -> Element<'a, Message> {
     let search = text_input("Search by name or PID", &state.query)
         .on_input(|q| Message::Processes(Msg::Query(q)))
         .padding(8);
-    let body = column![search, table::view(state, p)].spacing(8);
-    row![body.width(Length::Fill)].padding(12).into()
+    let body = column![search, table::view(state, p)].spacing(8).width(Length::Fill);
+    row![body, panel::view(state, all, p)].spacing(12).padding(12).into()
 }
 
 /// The columns the table can sort by.
@@ -138,6 +146,12 @@ pub fn children(rows: &[ProcView], of: (u32, u64)) -> Vec<&ProcView> {
         return Vec::new();
     }
     rows.iter().filter(|r| r.ppid == of.0 && r.key != of).collect()
+}
+
+/// What started the process: the one whose PID is its parent PID, if that one is still listed.
+pub fn parent_of(rows: &[ProcView], of: (u32, u64)) -> Option<&ProcView> {
+    let ppid = find(rows, of)?.ppid;
+    rows.iter().find(|r| r.pid == ppid && r.key != of)
 }
 
 /// What the state letter of `/proc/<pid>/stat` means to the person reading the panel.
@@ -218,6 +232,17 @@ mod tests {
         assert!(children(&rows, (6, 1)).is_empty());
         // a parent of the same pid but another start time is another process: it has no children here
         assert!(children(&rows, (1, 99)).is_empty());
+    }
+
+    #[test]
+    fn the_parent_is_found_by_pid_and_pid_zero_has_none() {
+        let rows = vec![row(1, 1, "init", 0.0, 0), row(5, 1, "a", 0.0, 1)];
+        assert_eq!(parent_of(&rows, (5, 1)).map(|r| r.pid), Some(1));
+        assert!(parent_of(&rows, (1, 1)).is_none());
+        // the parent already ended (its pid is no longer listed)
+        let orphan = vec![row(9, 1, "x", 0.0, 77)];
+        assert!(parent_of(&orphan, (9, 1)).is_none());
+        assert!(parent_of(&orphan, (404, 1)).is_none());
     }
 
     #[test]
