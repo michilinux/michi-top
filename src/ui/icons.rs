@@ -3,6 +3,7 @@
 use iced::widget::{Svg, svg};
 use iced::{Color, Element, Length};
 
+#[allow(dead_code)] // the card and search icons are used by Tasks 4, 6 and 7; the last of them removes this
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Icon {
     Cpu,

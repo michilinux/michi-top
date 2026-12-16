@@ -50,14 +50,12 @@ pub struct Palette {
 #[allow(dead_code)] // first used in Task 4, which removes this
 pub const CARD_R: f32 = 10.0;
 /// Radius of controls, selected rows and buttons.
-#[allow(dead_code)] // first used in Task 3, which removes this
 pub const CONTROL_R: f32 = 6.0;
 /// Radius of the search field.
 #[allow(dead_code)] // first used in Task 7, which removes this
 pub const FIELD_R: f32 = 8.0;
 
 /// The same colour with another alpha; the alpha is held between 0 and 1 and a NaN counts as 0.
-#[allow(dead_code)] // first used in Task 3, which removes this
 pub fn tint(c: Color, alpha: f32) -> Color {
     let a = if alpha.is_nan() { 0.0 } else { alpha.clamp(0.0, 1.0) };
     Color { a, ..c }
