@@ -24,6 +24,32 @@ pub struct Palette {
     pub success: Color,
     pub warning: Color,
     pub turquoise: Color,
+    /// The neutral selection: a row under the pointer, quieter than the active element.
+    pub hover: Color,
+    /// The info blue, used to tell a chart apart from the turquoise ones.
+    pub info: Color,
+}
+
+/// What a graph or bar measures; each has its own colour so two of them are never mistaken for each other.
+#[allow(dead_code)] // used by the performance rows in Task 5, which removes this
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Metric {
+    Cpu,
+    Memory,
+    Download,
+    Upload,
+    Disk,
+}
+
+impl Palette {
+    #[allow(dead_code)] // as above
+    pub fn metric(&self, m: Metric) -> Color {
+        match m {
+            Metric::Cpu | Metric::Download | Metric::Disk => self.turquoise,
+            Metric::Memory => self.info,
+            Metric::Upload => self.accent,
+        }
+    }
 }
 
 const fn rgb(hex: u32) -> Color {
@@ -47,6 +73,8 @@ impl Palette {
             success: rgb(0x25BE6A),
             warning: rgb(0xE5C07B),
             turquoise: rgb(0x3DDBD9),
+            hover: rgb(0x2A2A2A),
+            info: rgb(0x78A9FF),
         }
     }
 
@@ -67,6 +95,8 @@ impl Palette {
             success: rgb(0x16864A),
             warning: rgb(0xA66A08),
             turquoise: rgb(0x168F8D),
+            hover: rgb(0xE5E5E2),
+            info: rgb(0x2868B2),
         }
     }
 }
@@ -88,5 +118,37 @@ mod tests {
         let p = Palette::light();
         assert_eq!(p.accent_text, Color::from_rgb8(0xA8, 0x54, 0x00));
         assert_eq!(p.accent, Color::from_rgb8(0xFF, 0x9F, 0x43));
+    }
+
+    #[test]
+    fn dark_has_the_neutral_selection_and_info_values() {
+        let p = Palette::dark();
+        assert_eq!(p.hover, Color::from_rgb8(0x2A, 0x2A, 0x2A));
+        assert_eq!(p.info, Color::from_rgb8(0x78, 0xA9, 0xFF));
+    }
+
+    #[test]
+    fn light_has_the_neutral_selection_and_info_values() {
+        let p = Palette::light();
+        assert_eq!(p.hover, Color::from_rgb8(0xE5, 0xE5, 0xE2));
+        assert_eq!(p.info, Color::from_rgb8(0x28, 0x68, 0xB2));
+    }
+
+    #[test]
+    fn each_metric_has_its_documented_colour() {
+        let p = Palette::dark();
+        assert_eq!(p.metric(Metric::Cpu), p.turquoise);
+        assert_eq!(p.metric(Metric::Memory), p.info);
+        assert_eq!(p.metric(Metric::Download), p.turquoise);
+        assert_eq!(p.metric(Metric::Upload), p.accent);
+        assert_eq!(p.metric(Metric::Disk), p.turquoise);
+    }
+
+    #[test]
+    fn memory_and_cpu_differ_in_both_palettes() {
+        for p in [Palette::dark(), Palette::light()] {
+            assert_ne!(p.metric(Metric::Cpu), p.metric(Metric::Memory));
+            assert_ne!(p.metric(Metric::Download), p.metric(Metric::Upload));
+        }
     }
 }
