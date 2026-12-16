@@ -9,7 +9,7 @@ use crate::ui::format::bytes;
 use crate::ui::processes::{ProcView, State, children, find, parent_of, state_text};
 use crate::ui::theme::{DATA_FONT, Palette};
 
-pub const WIDTH: f32 = 300.0;
+pub const WIDTH: f32 = 260.0;
 
 fn field<'a>(label: &'static str, value: String, p: &Palette) -> Element<'a, Message> {
     column![
