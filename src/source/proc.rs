@@ -40,6 +40,33 @@ pub fn parse_proc_stat(text: &str, page_size: u64) -> Option<ProcRaw> {
     })
 }
 
+/// One process now, with its owner. `None` if it is gone or its files cannot be read: a process that exits between
+/// listing `/proc` and reading it is an ordinary event, not an error.
+pub fn read_one(pid: u32) -> Option<ProcRaw> {
+    use std::os::unix::fs::MetadataExt;
+    let text = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let mut proc = parse_proc_stat(&text, rustix::param::page_size() as u64)?;
+    proc.uid = std::fs::metadata(format!("/proc/{pid}")).ok()?.uid();
+    Some(proc)
+}
+
+/// The start time of a process, to check that a pid still names the process that was selected.
+pub fn read_start_ticks(pid: u32) -> Option<u64> {
+    let text = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    parse_proc_stat(&text, 1).map(|p| p.start_ticks)
+}
+
+/// Every process now; the ones that vanish while the directory is being read are skipped.
+pub fn read_all() -> Vec<ProcRaw> {
+    let Ok(dir) = std::fs::read_dir("/proc") else {
+        return Vec::new();
+    };
+    dir.flatten()
+        .filter_map(|e| e.file_name().to_str()?.parse::<u32>().ok())
+        .filter_map(read_one)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,5 +102,24 @@ mod tests {
         assert_eq!(parse_proc_stat("4021 (x) S 1 4021", PAGE), None);
         assert_eq!(parse_proc_stat("garbage without parentheses", PAGE), None);
         assert_eq!(parse_proc_stat("", PAGE), None);
+    }
+
+    #[test]
+    fn read_one_of_this_process_works() {
+        let me = read_one(std::process::id()).unwrap();
+        assert_eq!(me.pid, std::process::id());
+        assert!(!me.name.is_empty() && me.rss_bytes > 0);
+        assert_eq!(read_start_ticks(me.pid), Some(me.start_ticks));
+    }
+
+    #[test]
+    fn read_one_of_a_missing_pid_is_none() {
+        assert_eq!(read_one(u32::MAX), None);
+        assert_eq!(read_start_ticks(u32::MAX), None);
+    }
+
+    #[test]
+    fn read_all_lists_this_process() {
+        assert!(read_all().iter().any(|p| p.pid == std::process::id()));
     }
 }
