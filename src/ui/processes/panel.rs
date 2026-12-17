@@ -101,6 +101,7 @@ fn state_block<'a>(state: char, p: &Palette) -> Element<'a, Message> {
 fn action<'a>(
     label: &'static str,
     hint: &'static str,
+    glyph: Icon,
     signal: Signal,
     danger: bool,
     p: &Palette,
@@ -113,12 +114,16 @@ fn action<'a>(
     };
     column![
         button(
-            text(label)
-                .size(13)
-                .font(UI_FONT_MEDIUM)
-                .color(color)
-                .width(Length::Fill)
-                .align_x(Horizontal::Center)
+            container(
+                row![
+                    icon(glyph, 15.0, color),
+                    text(label).size(13).font(UI_FONT_MEDIUM).color(color)
+                ]
+                .spacing(7)
+                .align_y(iced::Alignment::Center)
+            )
+            .width(Length::Fill)
+            .align_x(Horizontal::Center)
         )
         .on_press(Message::Act(signal))
         .padding([7, 14])
@@ -157,9 +162,9 @@ pub fn children_text(kids: &[&ProcView]) -> String {
 /// The process icon, the name in bold with `PID n` beside it, and a button that closes the inspector.
 fn header<'a>(r: &ProcView, p: &Palette) -> Element<'a, Message> {
     let p = *p;
-    let close = button(text("×").size(18).font(UI_FONT).color(p.muted))
+    let close = button(icon(Icon::Close, 16.0, p.muted))
         .on_press(Message::Processes(Msg::Close))
-        .padding([0, 8])
+        .padding(6)
         .style(move |_, status| button::Style {
             background: (status == button::Status::Hovered).then(|| p.active.into()),
             text_color: p.muted,
@@ -203,8 +208,15 @@ pub fn view<'a>(state: &'a State, all: &'a [ProcView], p: &Palette) -> Element<'
                 block("Started by", value(started_by, p), p),
                 block("Children", value(children_text(&children(all, key)), p), p),
                 block("Use", value(format!("{:.1}% CPU, {}", r.cpu, bytes(r.mem)), p), p),
-                action("End", "Asks the process to close", Signal::Term, false, p),
-                action("Kill", "Closes it at once, without saving", Signal::Kill, true, p),
+                action("End", "Asks the process to close", Icon::End, Signal::Term, false, p),
+                action(
+                    "Kill",
+                    "Closes it at once, without saving",
+                    Icon::Kill,
+                    Signal::Kill,
+                    true,
+                    p
+                ),
             ]
             .spacing(10)
             .into()

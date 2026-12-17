@@ -15,6 +15,9 @@ pub enum Icon {
     Process,
     Performance,
     Processes,
+    Close,
+    End,
+    Kill,
 }
 
 /// The SVG text of an icon.
@@ -30,6 +33,9 @@ pub fn bytes(i: Icon) -> &'static [u8] {
         Icon::Process => include_bytes!("../../assets/icons/process.svg"),
         Icon::Performance => include_bytes!("../../assets/icons/performance.svg"),
         Icon::Processes => include_bytes!("../../assets/icons/processes.svg"),
+        Icon::Close => include_bytes!("../../assets/icons/close.svg"),
+        Icon::End => include_bytes!("../../assets/icons/end.svg"),
+        Icon::Kill => include_bytes!("../../assets/icons/kill.svg"),
     }
 }
 
@@ -46,7 +52,7 @@ pub fn icon<'a, M: 'a>(i: Icon, size: f32, color: Color) -> Element<'a, M> {
 mod tests {
     use super::*;
 
-    const ALL: [Icon; 10] = [
+    const ALL: [Icon; 13] = [
         Icon::Cpu,
         Icon::Memory,
         Icon::Network,
@@ -57,6 +63,9 @@ mod tests {
         Icon::Process,
         Icon::Performance,
         Icon::Processes,
+        Icon::Close,
+        Icon::End,
+        Icon::Kill,
     ];
 
     #[test]
