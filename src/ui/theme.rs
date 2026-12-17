@@ -4,8 +4,8 @@ use iced::{Color, Font};
 
 /// Ubuntu for the interface.
 pub const UI_FONT: Font = Font::with_name("Ubuntu");
-/// Hack for technical data; the cards draw their numbers with it.
-pub const DATA_FONT: Font = Font::with_name("Hack");
+/// Fira Code for technical data; the cards draw their numbers with it.
+pub const DATA_FONT: Font = Font::with_name("Fira Code");
 /// Ubuntu in bold, for the main figure of a card.
 pub const UI_FONT_BOLD: Font = Font {
     weight: iced::font::Weight::Bold,
