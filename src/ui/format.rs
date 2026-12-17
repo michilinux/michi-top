@@ -34,9 +34,27 @@ pub fn rate(bytes_per_second: f64) -> String {
     format!("{}/s", bytes(n))
 }
 
+/// A time since boot in its two largest units: `3 d 4 h`, `5 h 12 min`, `8 min`.
+pub fn uptime(seconds: u64) -> String {
+    let (d, h, m) = (seconds / 86_400, seconds / 3_600 % 24, seconds / 60 % 60);
+    match (d, h) {
+        (0, 0) => format!("{m} min"),
+        (0, _) => format!("{h} h {m} min"),
+        _ => format!("{d} d {h} h"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn uptime_keeps_the_two_largest_units() {
+        assert_eq!(uptime(59), "0 min");
+        assert_eq!(uptime(8 * 60), "8 min");
+        assert_eq!(uptime(5 * 3600 + 12 * 60 + 30), "5 h 12 min");
+        assert_eq!(uptime(3 * 86_400 + 4 * 3600 + 59), "3 d 4 h");
+    }
 
     const GIB: f64 = 1024.0 * 1024.0 * 1024.0;
 

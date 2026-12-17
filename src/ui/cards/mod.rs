@@ -1,4 +1,4 @@
-//! The four cards of the Performance view.
+//! The five cards of the Performance view.
 
 use iced::widget::{column, container, row, text};
 use iced::{Border, Color, Element, Length, border};
@@ -12,12 +12,14 @@ mod cpu;
 mod disk;
 mod mem;
 mod net;
+mod system;
 
-/// Four full-width rows, top to bottom: CPU, memory and network share the free height equally, disks takes what its
+/// Five full-width rows, top to bottom: system (as tall as its facts need), CPU, memory and network share the free height equally, disks takes what its
 /// rows need. A wide row gives the 60 s graph room, and the secondary data sits beside it instead of under it.
 pub fn view<'a>(model: &'a Model, p: &Palette) -> Element<'a, Message> {
     let fill = |e: Element<'a, Message>| container(e).height(Length::FillPortion(1));
     column![
+        system::view(model, p),
         fill(cpu::view(model, p)),
         fill(mem::view(model, p)),
         fill(net::view(model, p)),
@@ -34,8 +36,11 @@ const ROW_MIN_H: f32 = 136.0;
 /// The disks row with up to six mount points in two columns.
 #[cfg(test)]
 const DISKS_MAX_H: f32 = 160.0;
+/// The system card: padding, title and three lines of facts.
+#[cfg(test)]
+const SYSTEM_H: f32 = 122.0;
 /// The smallest window: wide enough for the process table beside its panel, tall enough for the four rows.
-pub const MIN_WINDOW: (f32, f32) = (640.0, 680.0);
+pub const MIN_WINDOW: (f32, f32) = (640.0, 802.0);
 
 /// The width of the figures on the left of a row.
 pub const FIGURES_W: f32 = 330.0;
@@ -171,7 +176,7 @@ mod tests {
     #[test]
     fn the_minimum_window_holds_every_row_without_clipping() {
         // title bar, the padding around the rows, the gaps between them, three rows and the disks row
-        let needed = 37.0 + 2.0 * 12.0 + 3.0 * 12.0 + 3.0 * ROW_MIN_H + DISKS_MAX_H;
+        let needed = 37.0 + 2.0 * 12.0 + 4.0 * 12.0 + SYSTEM_H + 3.0 * ROW_MIN_H + DISKS_MAX_H;
         assert!(
             MIN_WINDOW.1 >= needed,
             "the minimum height {} is below the {needed} the rows need",

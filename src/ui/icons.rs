@@ -10,6 +10,7 @@ pub enum Icon {
     Network,
     Disk,
     Thermometer,
+    System,
     Load,
     Search,
     Process,
@@ -35,6 +36,7 @@ pub fn bytes(i: Icon) -> &'static [u8] {
         Icon::Network => include_bytes!("../../assets/icons/network.svg"),
         Icon::Disk => include_bytes!("../../assets/icons/disk.svg"),
         Icon::Thermometer => include_bytes!("../../assets/icons/thermometer.svg"),
+        Icon::System => include_bytes!("../../assets/icons/system.svg"),
         Icon::Load => include_bytes!("../../assets/icons/load.svg"),
         Icon::Search => include_bytes!("../../assets/icons/search.svg"),
         Icon::Process => include_bytes!("../../assets/icons/process.svg"),
@@ -66,12 +68,13 @@ pub fn icon<'a, M: 'a>(i: Icon, size: f32, color: Color) -> Element<'a, M> {
 mod tests {
     use super::*;
 
-    const ALL: [Icon; 20] = [
+    const ALL: [Icon; 21] = [
         Icon::Cpu,
         Icon::Memory,
         Icon::Network,
         Icon::Disk,
         Icon::Thermometer,
+        Icon::System,
         Icon::Load,
         Icon::Search,
         Icon::Process,

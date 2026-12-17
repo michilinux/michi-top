@@ -4,6 +4,7 @@ use crate::sampler::Sample;
 use crate::source::cpu::CpuCounters;
 use crate::source::disk::DiskRaw;
 use crate::source::proc::ProcRaw;
+use crate::source::system::{self, SystemInfo};
 use history::History;
 
 pub mod history;
@@ -65,6 +66,8 @@ pub struct Model {
     pub disks: Vec<DiskRaw>,
     pub net_now: Option<NetRate>,
     pub net: History<NetRate>,
+    /// What the machine is; read once.
+    pub system: SystemInfo,
 }
 
 impl Model {
@@ -82,6 +85,7 @@ impl Model {
             disks: Vec::new(),
             net_now: None,
             net: History::new(WINDOW, CAP),
+            system: system::read(),
         }
     }
 
