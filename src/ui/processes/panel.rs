@@ -36,6 +36,18 @@ pub fn state_badge(state: char) -> (&'static str, Tone) {
     }
 }
 
+/// The icon that goes before the label of a state. Waiting on disk reuses the disk icon.
+pub fn state_icon(state: char) -> Icon {
+    match state {
+        'R' => Icon::StateRunning,
+        'S' | 'I' => Icon::StateWaiting,
+        'T' | 't' => Icon::StateStopped,
+        'D' => Icon::Disk,
+        'Z' => Icon::StateZombie,
+        _ => Icon::StateUnknown,
+    }
+}
+
 /// The full sentence a state needs under its badge: only the two states that change what End and Kill can do.
 pub fn state_note(state: char) -> Option<&'static str> {
     matches!(state, 'D' | 'Z').then(|| state_text(state))
@@ -82,13 +94,20 @@ fn value<'a>(v: String, p: &Palette) -> Element<'a, Message> {
 fn state_block<'a>(state: char, p: &Palette) -> Element<'a, Message> {
     let (label, tone) = state_badge(state);
     let color = tone_color(tone, p);
-    let badge = container(text(label).size(12).font(UI_FONT_MEDIUM).color(color))
-        .padding([2, 8])
-        .style(move |_| container::Style {
-            background: Some(tint(color, 0.14).into()),
-            border: border::rounded(CONTROL_R),
-            ..container::Style::default()
-        });
+    let badge = container(
+        row![
+            icon(state_icon(state), 14.0, color),
+            text(label).size(12).font(UI_FONT_MEDIUM).color(color)
+        ]
+        .spacing(6)
+        .align_y(iced::Alignment::Center),
+    )
+    .padding([2, 8])
+    .style(move |_| container::Style {
+        background: Some(tint(color, 0.14).into()),
+        border: border::rounded(CONTROL_R),
+        ..container::Style::default()
+    });
     let mut body = column![badge].spacing(6);
     if let Some(note) = state_note(state) {
         body = body.push(text(note).size(12).font(UI_FONT).color(p.muted));
@@ -265,6 +284,16 @@ mod tests {
         assert_eq!(state_badge('D'), ("Waiting on disk", Tone::Warn));
         assert_eq!(state_badge('Z'), ("Zombie", Tone::Bad));
         assert_eq!(state_badge('?'), ("Unknown", Tone::Muted));
+    }
+
+    #[test]
+    fn every_state_has_its_icon_and_waiting_on_disk_reuses_the_disk() {
+        assert_eq!(state_icon('R'), Icon::StateRunning);
+        assert_eq!(state_icon('S'), Icon::StateWaiting);
+        assert_eq!(state_icon('t'), Icon::StateStopped);
+        assert_eq!(state_icon('D'), Icon::Disk);
+        assert_eq!(state_icon('Z'), Icon::StateZombie);
+        assert_eq!(state_icon('?'), Icon::StateUnknown);
     }
 
     #[test]
