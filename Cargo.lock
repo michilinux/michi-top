@@ -1482,7 +1482,7 @@ dependencies = [
 
 [[package]]
 name = "michi-top"
-version = "0.1.0-rc1"
+version = "0.1.0"
 dependencies = [
  "iced",
  "rustix 1.1.6",

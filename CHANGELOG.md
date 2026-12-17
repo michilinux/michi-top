@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-17
+
 - Packaging: the application id is now `com.michilinux.MichiTop`, after the michilinux.com domain. The desktop entry, the metainfo file and the icons take the new name.
 - F1 opens the About window, with the logo, the version, the licence and the project address; F1, Esc or a click outside closes it.
 - The window has its own title bar with the Performance and Processes views as pills with icons.
