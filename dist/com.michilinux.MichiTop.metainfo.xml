@@ -18,6 +18,16 @@
       and search, with an inspector and the End and Kill buttons. It draws on the CPU, so it needs no GPU drivers.
     </p>
   </description>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/michilinux/michi-top/main/assets/screenshots/performance.png</image>
+      <caption>Performance: system, CPU, memory, network and disks</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/michilinux/michi-top/main/assets/screenshots/processes.png</image>
+      <caption>Processes, with the inspector of the selected process</caption>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/michilinux/michi-top</url>
   <url type="bugtracker">https://github.com/michilinux/michi-top/issues</url>
   <url type="vcs-browser">https://github.com/michilinux/michi-top</url>
