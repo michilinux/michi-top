@@ -48,8 +48,8 @@ There is no release yet. Build it and install it under `~/.local` with `just ins
 ### Fonts
 
 The interface uses Ubuntu and the numbers use Fira Code. Both are looked up by name through fontconfig and nothing is
-bundled. On Fedora, Fira Code is the `fira-code-fonts` package. Without these fonts, the system's sans-serif and
-monospace fonts take their place.
+bundled. Without these fonts, the system's sans-serif and monospace fonts
+take their place.
 
 ## Build
 
