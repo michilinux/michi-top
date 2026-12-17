@@ -17,6 +17,11 @@ while the window is open.
 
 It is made for [Michi Linux](https://github.com/michilinux).
 
+<p align="center">
+  <img src="assets/screenshots/performance.png" width="48%" alt="michi-top, Performance view">
+  <img src="assets/screenshots/processes.png" width="48%" alt="michi-top, Processes view with the inspector open">
+</p>
+
 ## What it shows
 
 Performance has five cards:
