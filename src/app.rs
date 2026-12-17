@@ -77,7 +77,7 @@ impl App {
                 primary: p.accent,
                 success: p.success,
                 warning: p.warning,
-                danger: p.error,
+                danger: p.danger,
             },
         )
     }

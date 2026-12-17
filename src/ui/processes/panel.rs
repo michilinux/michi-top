@@ -58,7 +58,7 @@ fn tone_color(tone: Tone, p: &Palette) -> Color {
         Tone::Good => p.success,
         Tone::Accent => p.accent,
         Tone::Warn => p.warning,
-        Tone::Bad => p.error,
+        Tone::Bad => p.danger,
         Tone::Muted => p.muted,
     }
 }

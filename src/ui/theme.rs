@@ -30,7 +30,8 @@ pub struct Palette {
     pub accent: Color,
     /// The identity orange as text and icons; darker on the light variant for contrast.
     pub accent_text: Color,
-    pub error: Color,
+    /// The upload colour.
+    pub pink: Color,
     pub success: Color,
     pub warning: Color,
     pub turquoise: Color,
@@ -50,7 +51,6 @@ pub struct Palette {
     pub bar_rest: Color,
     pub violet: Color,
     pub emerald: Color,
-    pub lime: Color,
     pub cyan: Color,
     /// Text of a destructive action.
     pub danger: Color,
@@ -90,7 +90,7 @@ impl Palette {
             Metric::Cpu => self.accent,
             Metric::Memory => self.violet,
             Metric::Download => self.emerald,
-            Metric::Upload => self.lime,
+            Metric::Upload => self.pink,
             Metric::Disk => self.cyan,
         }
     }
@@ -113,7 +113,7 @@ impl Palette {
             text_secondary: rgb(0xDFDFE0),
             accent: rgb(0xFF9F43),
             accent_text: rgb(0xFF9F43),
-            error: rgb(0xEE5396),
+            pink: rgb(0xEE5396),
             success: rgb(0x25BE6A),
             warning: rgb(0xE5C07B),
             turquoise: rgb(0x3DDBD9),
@@ -126,7 +126,6 @@ impl Palette {
             bar_rest: rgb(0x3A3A3A),
             violet: rgb(0xA855F7),
             emerald: rgb(0x10B981),
-            lime: rgb(0x84CC16),
             cyan: rgb(0x06B6D4),
             danger: rgb(0xF87171),
         }
@@ -145,7 +144,7 @@ impl Palette {
             text_secondary: rgb(0x626262),
             accent: rgb(0xFF9F43),
             accent_text: rgb(0xA85400),
-            error: rgb(0xD93678),
+            pink: rgb(0xD93678),
             success: rgb(0x16864A),
             warning: rgb(0xA66A08),
             turquoise: rgb(0x168F8D),
@@ -158,7 +157,6 @@ impl Palette {
             bar_rest: rgb(0xE0E0DC),
             violet: rgb(0x7E22CE),
             emerald: rgb(0x047857),
-            lime: rgb(0x4D7C0F),
             cyan: rgb(0x0E7490),
             danger: rgb(0xB91C1C),
         }
@@ -212,7 +210,6 @@ mod tests {
         assert_eq!(p.bar_rest, Color::from_rgb8(0x3A, 0x3A, 0x3A));
         assert_eq!(p.violet, Color::from_rgb8(0xA8, 0x55, 0xF7));
         assert_eq!(p.emerald, Color::from_rgb8(0x10, 0xB9, 0x81));
-        assert_eq!(p.lime, Color::from_rgb8(0x84, 0xCC, 0x16));
         assert_eq!(p.cyan, Color::from_rgb8(0x06, 0xB6, 0xD4));
         assert_eq!(p.danger, Color::from_rgb8(0xF8, 0x71, 0x71));
     }
@@ -223,7 +220,6 @@ mod tests {
         for (dark, light) in [
             (d.violet, l.violet),
             (d.emerald, l.emerald),
-            (d.lime, l.lime),
             (d.cyan, l.cyan),
         ] {
             assert!(lum(light) < lum(dark));
@@ -257,7 +253,7 @@ mod tests {
         assert_eq!(p.metric(Metric::Cpu), p.accent);
         assert_eq!(p.metric(Metric::Memory), p.violet);
         assert_eq!(p.metric(Metric::Download), p.emerald);
-        assert_eq!(p.metric(Metric::Upload), p.lime);
+        assert_eq!(p.metric(Metric::Upload), p.pink);
         assert_eq!(p.metric(Metric::Disk), p.cyan);
     }
 
