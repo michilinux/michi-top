@@ -1,3 +1,4 @@
+pub mod about;
 pub mod cards;
 pub mod format;
 pub mod graph;

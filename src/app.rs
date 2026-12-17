@@ -6,10 +6,10 @@ use iced::{Element, Length, Subscription, Task, Theme, window};
 use crate::actions::{self, Signal};
 use crate::model::Model;
 use crate::sampler::{self, Event, Scope};
-use crate::ui::cards;
 use crate::ui::processes::{self, State as ProcState, dialog};
 use crate::ui::theme::{self, Palette};
 use crate::ui::titlebar;
+use crate::ui::{about, cards};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum View {
@@ -27,6 +27,8 @@ pub struct App {
     procs: ProcState,
     /// The text of the error dialog while one is open.
     error: Option<String>,
+    /// Whether the About window is open.
+    about: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -44,6 +46,9 @@ pub enum Message {
     /// End or Kill the selected process.
     Act(Signal),
     DismissError,
+    /// F1: opens the About window, or closes it when it is open.
+    ToggleAbout,
+    AboutClose,
 }
 
 pub fn ui_font() -> iced::Font {
@@ -60,6 +65,7 @@ impl App {
             model: Model::new(),
             procs: ProcState::default(),
             error: None,
+            about: false,
         }
     }
 
@@ -120,6 +126,8 @@ impl App {
                 }
             }
             Message::DismissError => self.error = None,
+            Message::ToggleAbout => self.about = !self.about,
+            Message::AboutClose => self.about = false,
             Message::Processes(msg) => {
                 self.procs.update(msg);
                 self.procs.refresh(&self.model.procs);
@@ -141,8 +149,29 @@ impl App {
         } else {
             Subscription::none()
         };
+        // F1 opens or closes About from anywhere; Esc closes it, and is only listened to while it is open
+        let about_keys = iced::keyboard::listen().filter_map(|e| match e {
+            iced::keyboard::Event::KeyPressed {
+                key: iced::keyboard::Key::Named(iced::keyboard::key::Named::F1),
+                ..
+            } => Some(Message::ToggleAbout),
+            _ => None,
+        });
+        let about_esc = if self.about {
+            iced::keyboard::listen().filter_map(|e| match e {
+                iced::keyboard::Event::KeyPressed {
+                    key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
+                    ..
+                } => Some(Message::AboutClose),
+                _ => None,
+            })
+        } else {
+            Subscription::none()
+        };
         Subscription::batch([
             esc,
+            about_keys,
+            about_esc,
             window::resize_events().map(|_| Message::Resized),
             sampler::subscription().map(Message::Sampler),
         ])
@@ -176,6 +205,9 @@ impl App {
         let mut layers = stack![content, resize_handles()];
         if let Some(message) = &self.error {
             layers = layers.push(dialog::view(message, &p));
+        }
+        if self.about {
+            layers = layers.push(about::view(&p));
         }
         layers.into()
     }
@@ -224,6 +256,19 @@ mod tests {
         assert_eq!(app.error.as_deref(), Some("The process already ended"));
         let _ = app.update(Message::DismissError);
         assert!(app.error.is_none());
+    }
+
+    #[test]
+    fn f1_toggles_about_and_its_close_closes_it() {
+        let mut app = App::new();
+        assert!(!app.about);
+        let _ = app.update(Message::ToggleAbout);
+        assert!(app.about);
+        let _ = app.update(Message::ToggleAbout);
+        assert!(!app.about);
+        let _ = app.update(Message::ToggleAbout);
+        let _ = app.update(Message::AboutClose);
+        assert!(!app.about);
     }
 
     #[test]
