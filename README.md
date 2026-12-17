@@ -1,10 +1,19 @@
 <p align="center"><img src="assets/logo.svg" alt="michi-top" width="128"></p>
 
-# michi-top
+<h1 align="center">michi-top</h1>
 
-A resource monitor for Linux with a graphical window, written in Rust with [Iced](https://iced.rs). It shows CPU,
-memory, disk, network and processes, with the same scope as btop's main view. It has no daemon and keeps no history:
-it reads `/proc` and `/sys` while the window is open.
+<p align="center">A graphical resource monitor for Linux, with the scope of btop's main view.</p>
+
+<p align="center">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.1.0--rc1-FF9F43?style=flat-square&labelColor=282828">
+  <a href="https://github.com/michilinux/michi-top/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/michilinux/michi-top/ci.yml?style=flat-square&labelColor=282828&label=CI"></a>
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3A3A3A?style=flat-square&labelColor=282828">
+  <img alt="Rust 1.88 or newer" src="https://img.shields.io/badge/rust-1.88%2B-3A3A3A?style=flat-square&labelColor=282828&logo=rust&logoColor=white">
+</p>
+
+michi-top is written in Rust with [Iced](https://iced.rs). It shows CPU, memory, disk, network and processes in a
+window, with the same scope as btop's main view. It runs no daemon and keeps no history: it reads `/proc` and `/sys`
+while the window is open.
 
 It is made for [Michi Linux](https://github.com/michilinux).
 
