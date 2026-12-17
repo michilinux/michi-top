@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- F1 opens the About window, with the logo, the version, the licence and the project address; F1, Esc or a click outside closes it.
 - The window has its own title bar with the Performance and Processes views as pills with icons.
 - Performance shows five full-width rows at once: system, CPU, memory, network and disks. The figures sit on the left of each row and the graph takes the rest. Each card is rounded, tinted faintly by its metric, and has a line icon and a title.
 - The system card, without a metric colour, shows the host name, architecture, uptime at launch, distribution, kernel, processor and its cores and threads.
