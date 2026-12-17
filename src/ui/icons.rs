@@ -18,6 +18,8 @@ pub enum Icon {
     Close,
     End,
     Kill,
+    SortAsc,
+    SortDesc,
     StateRunning,
     StateWaiting,
     StateStopped,
@@ -41,6 +43,8 @@ pub fn bytes(i: Icon) -> &'static [u8] {
         Icon::Close => include_bytes!("../../assets/icons/close.svg"),
         Icon::End => include_bytes!("../../assets/icons/end.svg"),
         Icon::Kill => include_bytes!("../../assets/icons/kill.svg"),
+        Icon::SortAsc => include_bytes!("../../assets/icons/sort-asc.svg"),
+        Icon::SortDesc => include_bytes!("../../assets/icons/sort-desc.svg"),
         Icon::StateRunning => include_bytes!("../../assets/icons/state-running.svg"),
         Icon::StateWaiting => include_bytes!("../../assets/icons/state-waiting.svg"),
         Icon::StateStopped => include_bytes!("../../assets/icons/state-stopped.svg"),
@@ -62,7 +66,7 @@ pub fn icon<'a, M: 'a>(i: Icon, size: f32, color: Color) -> Element<'a, M> {
 mod tests {
     use super::*;
 
-    const ALL: [Icon; 18] = [
+    const ALL: [Icon; 20] = [
         Icon::Cpu,
         Icon::Memory,
         Icon::Network,
@@ -76,6 +80,8 @@ mod tests {
         Icon::Close,
         Icon::End,
         Icon::Kill,
+        Icon::SortAsc,
+        Icon::SortDesc,
         Icon::StateRunning,
         Icon::StateWaiting,
         Icon::StateStopped,

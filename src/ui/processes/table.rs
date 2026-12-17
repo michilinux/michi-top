@@ -10,6 +10,7 @@ use iced::{Border, Element, Length, Padding, border};
 
 use crate::app::Message;
 use crate::ui::format::bytes;
+use crate::ui::icons::{Icon, icon};
 use crate::ui::processes::{Col, Msg, ProcView, State};
 use crate::ui::theme::{CONTROL_R, DATA_FONT, Palette, UI_FONT, tint};
 
@@ -106,27 +107,27 @@ fn number_cell<'a>(value: String, width: f32, color: iced::Color) -> Element<'a,
 fn header<'a>(state: &State, p: &Palette) -> Element<'a, Message> {
     let p = *p;
     let head = |label: &'static str, col: Col, width: Length, align: Horizontal| {
-        let arrow = match (state.col == col, state.descending) {
-            (false, _) => "",
-            (true, true) => " ▼",
-            (true, false) => " ▲",
-        };
         let color = if state.col == col { p.accent } else { p.header };
-        button(
-            text(format!("{}{arrow}", header_text(label)))
-                .size(11)
-                .font(UI_FONT)
-                .color(color)
-                .width(Length::Fill)
-                .align_x(align),
-        )
-        .on_press(Message::Processes(Msg::SortBy(col)))
-        .padding(Padding {
-            right: if align == Horizontal::Right { GAP } else { 0.0 },
-            ..Padding::ZERO
-        })
-        .width(width)
-        .style(|_, _| button::Style::default())
+        let mut label_row = row![text(header_text(label)).size(11).font(UI_FONT).color(color)]
+            .spacing(4)
+            .align_y(iced::Alignment::Center);
+        // the sort mark sits after the label of the column the table is sorted by
+        if state.col == col {
+            let mark = if state.descending {
+                Icon::SortDesc
+            } else {
+                Icon::SortAsc
+            };
+            label_row = label_row.push(icon(mark, 12.0, color));
+        }
+        button(container(label_row).width(Length::Fill).align_x(align))
+            .on_press(Message::Processes(Msg::SortBy(col)))
+            .padding(Padding {
+                right: if align == Horizontal::Right { GAP } else { 0.0 },
+                ..Padding::ZERO
+            })
+            .width(width)
+            .style(|_, _| button::Style::default())
     };
     let labels = row![
         head("Name", Col::Name, Length::Fill, Horizontal::Left),
