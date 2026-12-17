@@ -26,6 +26,7 @@ pub enum Icon {
     StateStopped,
     StateZombie,
     StateUnknown,
+    Link,
 }
 
 /// The SVG text of an icon.
@@ -52,6 +53,7 @@ pub fn bytes(i: Icon) -> &'static [u8] {
         Icon::StateStopped => include_bytes!("../../assets/icons/state-stopped.svg"),
         Icon::StateZombie => include_bytes!("../../assets/icons/state-zombie.svg"),
         Icon::StateUnknown => include_bytes!("../../assets/icons/state-unknown.svg"),
+        Icon::Link => include_bytes!("../../assets/icons/link.svg"),
     }
 }
 
@@ -68,7 +70,7 @@ pub fn icon<'a, M: 'a>(i: Icon, size: f32, color: Color) -> Element<'a, M> {
 mod tests {
     use super::*;
 
-    const ALL: [Icon; 21] = [
+    const ALL: [Icon; 22] = [
         Icon::Cpu,
         Icon::Memory,
         Icon::Network,
@@ -90,6 +92,7 @@ mod tests {
         Icon::StateStopped,
         Icon::StateZombie,
         Icon::StateUnknown,
+        Icon::Link,
     ];
 
     #[test]
