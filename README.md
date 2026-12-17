@@ -43,7 +43,13 @@ is no configuration file.
 
 ## Install
 
-There is no release yet. Build it and install it under `~/.local` with `just install`.
+From the [releases](https://github.com/michilinux/michi-top/releases) page, as an RPM, a deb, an AppImage or a
+tarball. Or with the installer, which checks the download against `SHA256SUMS` before it copies anything:
+
+    curl -fsSL https://github.com/michilinux/michi-top/releases/latest/download/install.sh | sh
+
+It installs under `~/.local`. For the whole system: `... | sudo sh -s -- --prefix /usr/local`. To remove what it
+installed, run the same command with `-s -- --uninstall` (and the same `--prefix`).
 
 ### Fonts
 
