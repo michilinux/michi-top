@@ -15,10 +15,21 @@ pub fn split_columns<T: Clone>(items: &[T]) -> (Vec<T>, Vec<T>) {
     (items[..first].to_vec(), items[first..].to_vec())
 }
 
+/// A long mount point is cut to its last part so the free space beside it never wraps: `/run/media/me/DISK` is `…/DISK`.
+pub fn short_path(path: &str) -> String {
+    if path.chars().count() <= 16 {
+        return path.to_string();
+    }
+    match path.rsplit('/').next().filter(|n| !n.is_empty()) {
+        Some(name) => format!("…/{name}"),
+        None => path.to_string(),
+    }
+}
+
 fn entry<'a>(d: &DiskRaw, p: &Palette) -> Element<'a, Message> {
     let free = row![
         text(bytes(d.free)).size(13).font(UI_FONT_BOLD).color(p.text),
-        small(format!("free of {}", bytes(d.total)), p),
+        small(format!("free of {}", bytes(d.total)), p).wrapping(text::Wrapping::None),
     ]
     .spacing(6);
     let used = pill::fraction(d.total.saturating_sub(d.free), d.total);
@@ -30,7 +41,7 @@ fn entry<'a>(d: &DiskRaw, p: &Palette) -> Element<'a, Message> {
     .align_y(iced::Alignment::Center);
     column![
         row![
-            text(d.path.clone()).size(13).font(UI_FONT).color(p.text),
+            text(short_path(&d.path)).size(13).font(UI_FONT).color(p.text),
             Space::new().width(Length::Fill),
             free,
         ]
@@ -66,6 +77,13 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn long_mount_points_keep_only_their_last_part() {
+        assert_eq!(short_path("/"), "/");
+        assert_eq!(short_path("/boot/efi"), "/boot/efi");
+        assert_eq!(short_path("/run/media/mceron/MCERON"), "…/MCERON");
+    }
 
     #[test]
     fn disks_split_into_two_columns_without_losing_any() {
