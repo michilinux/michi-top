@@ -15,4 +15,4 @@
 - End asks the process to close (SIGTERM) and Kill closes it at once (SIGKILL). Neither asks for confirmation. An action that cannot happen opens a dialog that says why.
 - Processes are read only while their view is open.
 - The window opens at, and is never smaller than, 640 by 802 pixels, so the five rows are never clipped.
-- The interface uses Ubuntu and the numbers use Hack, the fonts the Michi Linux identity defines. Hack must be installed; without it the numbers use the system's monospace font.
+- The interface uses Ubuntu and the numbers use Fira Code, the fonts the Michi Linux identity defines. Fira Code must be installed; without it the numbers use the system's monospace font.
