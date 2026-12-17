@@ -28,9 +28,12 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
     let labels = guides(max).map(|v| rate(v as f64));
     // the arrows tell download from upload as well as the colours do
     let line = |arrow: &'static str, metric: Metric, value: f64| {
-        row![text(arrow).size(14).color(p.metric(metric)), text(rate(value)).size(20).font(UI_FONT_BOLD).color(p.text)]
-            .spacing(8)
-            .align_y(iced::Alignment::Center)
+        row![
+            text(arrow).size(14).color(p.metric(metric)),
+            text(rate(value)).size(20).font(UI_FONT_BOLD).color(p.text)
+        ]
+        .spacing(8)
+        .align_y(iced::Alignment::Center)
     };
     let figures = column![line("▼", Metric::Download, now.down), line("▲", Metric::Upload, now.up)].spacing(4);
     let graph = canvas(Graph {

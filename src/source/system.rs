@@ -33,7 +33,11 @@ pub fn parse_topology(text: &str) -> (Option<u32>, Option<u32>) {
     let value = |l: &str| l.split_once(':').and_then(|(_, v)| v.trim().parse::<u32>().ok());
     let threads = text.lines().filter(|l| l.starts_with("processor")).count() as u32;
     let per_package = text.lines().find(|l| l.starts_with("cpu cores")).and_then(value);
-    let mut packages: Vec<u32> = text.lines().filter(|l| l.starts_with("physical id")).filter_map(value).collect();
+    let mut packages: Vec<u32> = text
+        .lines()
+        .filter(|l| l.starts_with("physical id"))
+        .filter_map(value)
+        .collect();
     packages.sort_unstable();
     packages.dedup();
     let cores = per_package.map(|c| c * packages.len().max(1) as u32);

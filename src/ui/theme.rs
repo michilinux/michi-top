@@ -217,11 +217,7 @@ mod tests {
     #[test]
     fn light_chart_colours_are_darker_than_dark() {
         let (d, l) = (Palette::dark(), Palette::light());
-        for (dark, light) in [
-            (d.violet, l.violet),
-            (d.emerald, l.emerald),
-            (d.cyan, l.cyan),
-        ] {
+        for (dark, light) in [(d.violet, l.violet), (d.emerald, l.emerald), (d.cyan, l.cyan)] {
             assert!(lum(light) < lum(dark));
         }
     }

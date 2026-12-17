@@ -12,7 +12,10 @@ use crate::ui::theme::{CARD_R, Palette, UI_FONT, UI_FONT_MEDIUM, hairline};
 fn fact<'a>(label: &'static str, value: Option<&str>, p: &Palette) -> Element<'a, Message> {
     row![
         text(label).size(13).font(UI_FONT).color(p.muted),
-        text(value.unwrap_or(NONE).to_string()).size(14).font(UI_FONT).color(p.text),
+        text(value.unwrap_or(NONE).to_string())
+            .size(14)
+            .font(UI_FONT)
+            .color(p.text),
     ]
     .spacing(8)
     .align_y(iced::Alignment::Center)
@@ -42,8 +45,16 @@ pub fn view<'a>(m: &'a Model, p: &Palette) -> Element<'a, Message> {
             fact("Uptime", uptime.as_deref(), p)
         ]
         .spacing(16),
-        row![fact("System", s.os.as_deref(), p), fact("Kernel", s.kernel.as_deref(), p)].spacing(16),
-        row![fact("Processor", s.cpu.as_deref(), p), fact("Cores", cores.as_deref(), p)].spacing(16),
+        row![
+            fact("System", s.os.as_deref(), p),
+            fact("Kernel", s.kernel.as_deref(), p)
+        ]
+        .spacing(16),
+        row![
+            fact("Processor", s.cpu.as_deref(), p),
+            fact("Cores", cores.as_deref(), p)
+        ]
+        .spacing(16),
     ]
     .spacing(6);
     let (background, border_color) = (p.surface, hairline());
