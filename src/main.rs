@@ -20,7 +20,7 @@ fn main() -> iced::Result {
             // No compositor decorations: the window draws its own title bar, which also drags it.
             decorations: false,
             platform_specific: window::settings::PlatformSpecific {
-                application_id: "io.github.michilinux.MichiTop".into(),
+                application_id: "com.michilinux.MichiTop".into(),
                 ..Default::default()
             },
             ..Default::default()

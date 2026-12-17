@@ -22,9 +22,9 @@ cp -a %{stagedir}/. %{buildroot}/
 
 %files
 /usr/bin/michi-top
-/usr/share/applications/io.github.michilinux.MichiTop.desktop
-/usr/share/metainfo/io.github.michilinux.MichiTop.metainfo.xml
-/usr/share/icons/hicolor/scalable/apps/io.github.michilinux.MichiTop.svg
-/usr/share/icons/hicolor/symbolic/apps/io.github.michilinux.MichiTop-symbolic.svg
+/usr/share/applications/com.michilinux.MichiTop.desktop
+/usr/share/metainfo/com.michilinux.MichiTop.metainfo.xml
+/usr/share/icons/hicolor/scalable/apps/com.michilinux.MichiTop.svg
+/usr/share/icons/hicolor/symbolic/apps/com.michilinux.MichiTop-symbolic.svg
 /usr/share/licenses/michi-top/LICENSE
 /usr/share/doc/michi-top/README.md

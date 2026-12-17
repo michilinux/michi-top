@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.michilinux.MichiTop</id>
+  <id>com.michilinux.MichiTop</id>
   <name>Michi Top</name>
   <summary>Resource monitor for CPU, memory, network, disks and processes</summary>
-  <developer id="io.github.michilinux">
+  <developer id="com.michilinux">
     <name>Michi Linux</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
-  <launchable type="desktop-id">io.github.michilinux.MichiTop.desktop</launchable>
+  <launchable type="desktop-id">com.michilinux.MichiTop.desktop</launchable>
   <description>
     <p>
       A light resource monitor for Linux with its own window, themed with Michi Carbonfox.
