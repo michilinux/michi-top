@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.michilinux.MichiTop</id>
+  <name>Michi Top</name>
+  <summary>Resource monitor for CPU, memory, network, disks and processes</summary>
+  <developer id="io.github.michilinux">
+    <name>Michi Linux</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <launchable type="desktop-id">io.github.michilinux.MichiTop.desktop</launchable>
+  <description>
+    <p>
+      A light resource monitor for Linux with its own window, themed with Michi Carbonfox.
+    </p>
+    <p>
+      Performance shows the system, CPU, memory, network and disks as live graphs. Processes is a table you can sort
+      and search, with an inspector and the End and Kill buttons. It draws on the CPU, so it needs no GPU drivers.
+    </p>
+  </description>
+  <url type="homepage">https://github.com/michilinux/michi-top</url>
+  <url type="bugtracker">https://github.com/michilinux/michi-top/issues</url>
+  <url type="vcs-browser">https://github.com/michilinux/michi-top</url>
+  <categories>
+    <category>System</category>
+    <category>Monitor</category>
+  </categories>
+  <provides>
+    <binary>michi-top</binary>
+  </provides>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0-rc1" date="2026-12-17"/>
+  </releases>
+</component>
